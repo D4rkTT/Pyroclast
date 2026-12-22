@@ -9,7 +9,7 @@ See [README.md](README.md) and [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 Layout:
 
 - `src/main.rs` commands: `serve`, `chat`, `bench`, `logits`, `check`, `same`, `tune`, `profile`,
-  `tokens`, `see`, `probe`, `prompt`, `gdn-test`, `attn-test`, `tiles-test`, `nv-test`, `kv-test`
+  `tokens`, `see`, `probe`, `prompt`, `gdn-test`, `attn-test`, `tiles-test`, `nv-test`, `kv-test`, `iq-test`, `ngram-test`
 - `src/engine.rs` the engine (prefill/decode, expert cache, draft guessing), shared by both models: it is included by
   `src/nemochonk/mod.rs` and `src/qwen4/mod.rs`. Each of these folders holds what is the model's own: `model.rs` shapes and weight
   loading, `graph.rs` what a pass launches on the GPU, `experts.rs` the experts on the CPU, their maths
@@ -17,12 +17,20 @@ Layout:
 - `src/qwen4/nv.rs` Qwen4 files with NVFP4 experts (made for the Ember engine: experts NVFP4, word table FP8, the rest Q8_0). Their word
   table takes 19.6 GiB of RAM, so with 32 GB most of their experts live in VRAM alone (`src/store.rs`): they are loaded like any others.
   `src/qwen4/kvq.rs` keys and values of the context in 8 or 4 bits (`--kv int8|nvfp4|q4_0`), the same rounding as the kernels, and its tests
+- `src/qwen4/iq.rs` Qwen4 files with experts in i-quants (GSQ-RCO: IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS or IQ3_S, another in every block; the large
+  projections in Q4_K, Q5_K, Q6_K or IQ4_XS, the words bf16, the draft head inside). Every expert takes the same 3.625 bits per weight, whatever its
+  type was, and nothing is rounded but the draft head's experts. `src/qwen4/grids.rs` their codebooks (ggml's, MIT), which `build.rs` also writes
+  into `grids.h` for the kernels
+- `src/qwen4/grams.rs` the n-gram table left on the drive (`--ngrams ssd`; always if it is bf16, 38 GiB, which no kernel reads from RAM): the 16 rows
+  of every token are read past the file cache when it is their turn. Decode: the GPU asks for them at the start of a pass (`d_ple_ask`), the thread
+  `serve` reads them while block 0 runs, `d_ple_got` waits for their values. Prompts: the processor picks the rows itself (`rows`) and reads those
+  of the next chunk while the GPU works on this one (`rows_ahead`, `Drive::chunk`)
 - `src/run.rs` what commands and the server need from either engine; `src/cpu.rs` the thread pool; `src/mem.rs` VRAM and page-locked RAM
 - `src/server.rs` OpenAI-compatible HTTP server (`/v1/chat/completions`, `/health`, `/stats`, `/props`);
   `src/prompt.rs` chat layout and tool calls; `src/tok.rs` tokenizer; `src/json.rs` JSON
 - `src/grammar.rs` answers that must be JSON (schema to byte rules); `src/picture.rs` pictures: opening, cutting up, the picture reader
-- `kernels/nemochonk.cpp`, `kernels/qwen4.cpp` (sharing `gemv.h`, `gemm.h`, `tiles.h`, `sample.h`; compiled three times: 8-bit files, `-DK4`
-  4-bit files, `-DNV4` NVFP4 files), `kernels/probe.cpp` HIP kernels, compiled by `build.rs` with the ROCm 10.2 in `..\rocm-10.2`
+- `kernels/nemochonk.cpp`, `kernels/qwen4.cpp` (sharing `gemv.h`, `gemm.h`, `tiles.h`, `sample.h`; compiled four times: 8-bit files, `-DK4`
+  4-bit files, `-DNV4` NVFP4 files, `-DIQ` files with i-quants), `kernels/probe.cpp` HIP kernels, compiled by `build.rs` with the ROCm 10.2 in `..\rocm-10.2`
   (override with `PYROCLAST_ROCM`) once per chip: RDNA 3 (gfx1100 to 1103), 3.5 (gfx1150 to 1153), 4 (gfx1200, 1201).
   `src/hip.rs` picks the card and its code. What differs on RDNA 4 is behind `RDNA4` in `kernels/prelude.h`
 - `tools/server_test.py` checks a running server from outside; `tools/bench.py` the standard benchmark
@@ -44,6 +52,18 @@ Rules of the road:
 - NVFP4 files and the 8- and 4-bit KV were tested on one Linux PC only (RX 7900 XTX, Ryzen 9 7950X3D, 32 GB RAM, ROCm 10.1), with one model
   (a Qwen4 35B-A3B finetune), not on Windows: see `docs/bench-results/2026-12-22-nvfp4-kv-on-main`, and `2026-12-21-nvfp4-kv4` for what 8 and
   4 bits cost. There the longest chat depends on `--chunk`: smaller chunks leave more VRAM for the context.
+- Files with i-quants (GSQ-RCO) and the n-gram table on the drive were tested on that Linux PC only, with two models, not on Windows and with one
+  drive (Crucial T500, NTFS): see `docs/bench-results/2026-12-22-iquants-ngrams-on-drive`. Their readers must give the weights gguf-py gives
+  (`iq::tests::real_files`, `grams::tests::real_table`, with `tools/gguf_weights.py`), their kernels what `iq.rs` computes (`iq-test`). A kernel
+  must never spread the bits of a codebook entry with a product: its copies overlap and carry (`iq_two`, `iq_three`).
+- A table on the drive must give the answers of a table in RAM, to the last bit: the processor makes of a row's bytes what `ple_row` makes of them
+  (`values`; `ngram-test` compares them for every type of table), and picks the rows `ple_pick` picks (`rows`; change both together). `logits`
+  with `--ngrams ram` and `--ngrams ssd` must write the same bytes for a file whose experts all fit into VRAM (with others, experts computed by the
+  processor differ from start to start). How the rows are read was measured, not guessed: a drive that rests for 10 ms takes four times as long for a
+  token's rows (hence a row every 0.5 ms while an answer is written), one that rests for three seconds reads its next 65,536 rows at less than half
+  the speed (hence a row a second at all other times), one read of two pages slows all others down (hence two reads), rows asked for in sorted
+  order come at little more than half the speed (hence strides). `grams::tests::real_table` says what a drive does; run it before and after changing
+  any of this. The sources of the other measurements lie with the results (`raw/drive-*.rs`).
 - Only the RX 7900 XTX is tested. Never claim that another card works, or how fast it is, without a run on that card.
 - RDNA 4 changes must not touch RDNA 3: compare the disassembly of the gfx1100 code object before and after.
   Test RDNA 4 code with `--features as-rdna4`: logits must be bit-identical to the normal build's.

@@ -21,6 +21,18 @@ Speeds are from an RX 7900 XTX with a Ryzen 9 9950X3D. All numbers: [Versions](R
 - Qwen4: `--kv int8`, `--kv nvfp4` and `--kv q4_0` keep the context's keys and values in 8 or 4 bits instead of 16, so 1.7 or 2.6 times as many
   tokens fit on the card. This is not exact, and the first setting that gives up precision: only when asked for, and said at the start. With
   `int8` prompts are read as fast as before, in 4 bits 2 to 7% slower. `kv-test` and `attn-test --kv` check the kernels.
+- Qwen4 GSQ-RCO files are loaded: `--model` takes the first part of the file. Their experts are i-quants of 2 to 3 bits (IQ1_M, IQ2_XXS, IQ2_XS,
+  IQ2_S, IQ3_XXS, IQ3_S, another in every block), their large projections Q4_K, Q5_K, Q6_K or IQ4_XS, their words bf16. Nothing is rounded but the
+  experts of the draft head inside the file, whose guesses are all checked. All experts fit into 24 GB of graphics memory. Tried with two such
+  files on one Linux PC with an RX 7900 XTX, not on Windows: [numbers](docs/bench-results/2026-12-22-iquants-ngrams-on-drive/README.md).
+  `iq-test` checks their kernels.
+- Qwen4: `--ngrams ssd` leaves the word table for the layers (11 to 20 GiB) in its file instead of loading it into RAM, and reads the 16 rows
+  every token needs from the drive when it is their turn. A table in 16 bits (38 GiB) is always read like this. The answers are the same to the
+  last bit. With the table on an NVMe drive, writing was less than 1% slower than with it in RAM, reading a prompt of 40,000 tokens 1 to 2%
+  slower and one of 4,096 tokens 6 to 8%: a prompt's first piece waits for its rows. While it has nothing to do, the engine reads one row
+  a second, because a drive that has slept reads its next rows at less than half the speed. With 32 GB of RAM every expert of the files above and of
+  those with NVFP4 experts then has its place in RAM. Tried on one Linux PC with one drive, not with the 8-bit and 4-bit files:
+  [numbers](docs/bench-results/2026-12-22-iquants-ngrams-on-drive/README.md). `ngram-test` checks the kernels.
 
 ## 0.2.0 - 2026-12-21
 

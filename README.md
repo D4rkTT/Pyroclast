@@ -515,6 +515,7 @@ Add this to `opencode.json` (tested with opencode 2.5.1), then pick the model th
 | `--park` | 8 | GiB of RAM for keeping other chats ready (0 = off) |
 | `--kv` | f16 | Qwen4: `int8` keeps the context's keys and values in 8 bits instead of 16, `nvfp4` or `q4_0` in 4, so 1.7 or 2.6 times as many tokens fit on the card. Not exact: answers can differ slightly |
 | `--ram` | what is free | GiB of RAM Pyroclast may use. If the experts do not fit, some are kept in graphics memory only |
+| `--ngrams` | ram | Qwen4: `ssd` leaves the word table for the layers in its file and reads the rows it needs from the drive, so its 11 to 20 GiB of RAM go to the experts. A table in 16 bits (38 GiB) is always read like this. The answers stay the same; a prompt's first piece is read more slowly |
 | `--port` | 8083,8082 | ports to listen on |
 | `--hosts` | none | names under which a proxy on this PC, such as llama-swap, is reached, separated by commas. Not needed for `localhost` and plain addresses, except if a web page served by the proxy is to use Pyroclast |
 | `--model` | nemochonk | `nemochonk`, `qwen4` (8-bit), `qwen4-4bit`, or a model folder or file |
@@ -644,7 +645,40 @@ A draft head (`mtp-*.gguf`) and a picture reader (`mmproj-*.gguf`) beside the fi
   makes room for about 164,000 tokens (287,000 with `int8`, 438,000 in 4 bits) and reads a prompt of 65,536 tokens 2% slower,
   `--chunk 4096` for about 188,000 (328,000, 508,000) and reads it 7% slower.
 
+- **Or leave the word table on the drive with `--ngrams ssd`:** then all experts have their place in RAM (17.3 GiB), and the start names
+  524,288 tokens as the longest chat, with the default `--chunk` and without `--kv`. Writing is as fast; reading a prompt of 4,096 tokens
+  took 0.69 to 0.72 s instead of 0.66 to 0.67. Tried with the file on an NVMe drive:
+  [numbers](docs/bench-results/2026-12-22-iquants-ngrams-on-drive/README.md#the-file-with-nvfp4-experts).
+
 [Numbers and checks](docs/bench-results/2026-12-22-nvfp4-kv-on-main/README.md), [what 8 and 4 bits cost](docs/bench-results/2026-12-21-nvfp4-kv4/README.md#what-8-and-4-bits-cost)
+
+</details>
+
+<details>
+<summary><b>Qwen4 35B-A3B files with experts in i-quants (GSQ-RCO)</b></summary>
+
+Files whose experts are i-quants of 2 to 3 bits (IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS or IQ3_S, another in every block), with the large
+projections in Q4_K, Q5_K, Q6_K or IQ4_XS, the words in 16 bits and the draft head inside. Tried with two files of 14.5 GiB (without the word
+table for the layers) on one Linux PC with an RX 7900 XTX and 32 GB of RAM; not on Windows.
+
+```
+pyroclast serve --model path/to/model-00001-of-00002.gguf
+```
+
+A picture reader (`mmproj-*.gguf`) beside the file is found by itself.
+
+- **All experts fit into graphics memory,** and the start names 524,288 tokens as the longest chat. With 32 GB of RAM each of them has its
+  place in RAM as well (13.9 GiB) once the word table is not there.
+- **Nothing is rounded** except the experts of the draft head, which have 4 bits in the file and get about 3.6 here. Its guesses are all
+  checked, so this can cost speed and never changes the text: on the text of `bench` about 4 of 5 guesses were right.
+- **The word table for the layers** has 4 bits in one of the files (10.7 GiB) and is loaded into RAM, or stays on the drive with
+  `--ngrams ssd`. In the other it has 16 bits (38.1 GiB, more than the PC's RAM) and is always read from the drive. Both ways give the
+  same answers to the last bit.
+- **Speed** with the table on an NVMe drive: a prompt of 40,000 tokens is read at 5,900 to 6,000 tokens per second (6,100 with the table in
+  RAM), one of 4,096 tokens at about 5,700 (6,100), because the first piece of a prompt waits for its rows. Writing is as fast as with
+  the table in RAM: 136 tokens per second without guesses, 190 to 290 with them on text that is easy to guess.
+
+[Numbers and checks](docs/bench-results/2026-12-22-iquants-ngrams-on-drive/README.md)
 
 </details>
 
@@ -652,7 +686,7 @@ A draft head (`mtp-*.gguf`) and a picture reader (`mmproj-*.gguf`) beside the fi
 
 - **One answer at a time.** Further requests wait their turn.
 - **One model and one graphics card at a time.** To change the model, stop Pyroclast and start it with the other one.
-- **Two models, in three files,** and Qwen4 files with NVFP4 experts. Every model needs its own GPU code, so others cannot simply be loaded.
+- **Two models, in three files,** and Qwen4 files with NVFP4 experts or with experts in i-quants. Every model needs its own GPU code, so others cannot simply be loaded.
 - **Large pictures take time with Qwen4:** 0.1 s for 500 x 380 pixels, 1.1 s for 1500 x 900, about 9 s for the largest.
 - **The answers are the model's.** It can be wrong, above all when asked for one line among thousands of nearly identical ones.
 - Not offered: several answers per request (`n` > 1), video and sound, links to pictures, access from other PCs.
