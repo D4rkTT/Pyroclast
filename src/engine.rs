@@ -1235,6 +1235,7 @@ if ahead > 0 { self.pace[0].1 += 0.03 * (now.min(40.0) - self.pace[0].1); }
             if self.svc.cache.lock().unwrap().0.slots.contains(&-1) { self.fill(); }
             self.last_chunk = at + t == ids.len();
             { let svc = self.svc.clone(); let g = svc.cache.lock().unwrap(); self.fetch_ahead(&g.0, 0); }
+            self.rows_ahead(&ids[at + t..]);
             self.chunk(&ids[at..at + t]);
             if let Some((from, f)) = logits.as_mut().filter(|l| l.0 < at + t) {
                 // FP32 head reads of all tokens, then the decode head one token at a time

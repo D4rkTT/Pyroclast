@@ -11,9 +11,15 @@ use std::path::{Path, PathBuf};
 
 /// Positioned read: Windows' `seek_read`, Linux's `read_at`.
 #[cfg(windows)]
-fn pread(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<usize> { f.seek_read(buf, off) }
+pub fn pread(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<usize> { f.seek_read(buf, off) }
 #[cfg(not(windows))]
-fn pread(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<usize> { f.read_at(buf, off) }
+pub fn pread(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<usize> { f.read_at(buf, off) }
+/// A file for reads past the file cache: whole pages into memory at a whole page's address.
+#[cfg(windows)]
+pub fn unbuffered(p: &Path) -> std::io::Result<File> { OpenOptions::new().read(true).custom_flags(0x2000_0000).open(p) } // FILE_FLAG_NO_BUFFERING
+/// 0x4000 = O_DIRECT (Linux's unbuffered flag). The page cache takes over on filesystems that refuse it.
+#[cfg(not(windows))]
+pub fn unbuffered(p: &Path) -> std::io::Result<File> { OpenOptions::new().read(true).custom_flags(0x4000).open(p).or_else(|_| File::open(p)) }
 
 #[derive(Debug, Clone)]
 #[allow(dead_code)] // float lists are read past, never used
@@ -49,7 +55,7 @@ impl Tensor {
     }
 }
 
-pub struct Gguf { pub meta: HashMap<String, Value>, pub tensors: HashMap<String, Tensor>, files: Vec<File>, pub dir: PathBuf }
+pub struct Gguf { pub meta: HashMap<String, Value>, pub tensors: HashMap<String, Tensor>, files: Vec<File>, paths: Vec<PathBuf>, pub dir: PathBuf }
 
 struct Rd(BufReader<File>);
 impl Rd {
@@ -110,7 +116,7 @@ fn shards(path: &Path) -> Result<Vec<PathBuf>, String> {
 impl Gguf {
     pub fn open(path: &Path) -> Result<Gguf, String> {
         let list = shards(path)?;
-        let mut g = Gguf { meta: HashMap::new(), tensors: HashMap::new(), files: vec![], dir: list[0].parent().unwrap().into() };
+        let mut g = Gguf { meta: HashMap::new(), tensors: HashMap::new(), files: vec![], paths: list.clone(), dir: list[0].parent().unwrap().into() };
         for (fi, p) in list.iter().enumerate() {
             let f = File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
             let size = f.metadata().map_err(|e| e.to_string())?.len();
@@ -137,18 +143,15 @@ impl Gguf {
                 if t.off + t.bytes_of(t.count()) as u64 > size { return Err(format!("{}: {} is cut off (incomplete download?)", p.display(), t.name)); }
                 g.tensors.insert(t.name.clone(), t);
             }
-            #[cfg(windows)]
-            let f = OpenOptions::new().read(true).custom_flags(0x2000_0000).open(p); // FILE_FLAG_NO_BUFFERING
-            // 0x4000 = O_DIRECT (Linux's unbuffered flag): needs the aligned buffer and offsets below; the page cache
-            // takes over on filesystems that refuse it.
-            #[cfg(not(windows))]
-            let f = OpenOptions::new().read(true).custom_flags(0x4000).open(p).or_else(|_| File::open(p));
-            g.files.push(f.map_err(|e| format!("{}: {e}", p.display()))?);
+            // unbuffered: needs the aligned buffer and offsets below
+            g.files.push(unbuffered(p).map_err(|e| format!("{}: {e}", p.display()))?);
         }
         Ok(g)
     }
     pub fn int(&self, k: &str) -> Option<i64> { match self.meta.get(k) { Some(Value::Int(i)) => Some(*i), _ => None } }
     pub fn tensor(&self, name: &str) -> Result<&Tensor, String> { self.tensors.get(name).ok_or_else(|| format!("the model has no tensor {name}")) }
+    /// The file a tensor lies in, for reads of one's own: `t.off` is where it begins.
+    pub fn path(&self, t: &Tensor) -> &Path { &self.paths[t.file] }
 
     /// Reads elements [first, first + n) of a tensor; the returned slice lives in `buf`.
     pub fn read<'a>(&self, t: &Tensor, first: usize, n: usize, buf: &'a mut Aligned) -> Result<&'a [u8], String> {

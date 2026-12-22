@@ -718,6 +718,8 @@ impl Engine {
     }
     /// After a conversation came back from RAM: nothing more to do.
     fn restored(&self) {}
+    /// Qwen4's n-gram table can stay on the drive; here there is nothing to read ahead.
+    fn rows_ahead(&self, _ids: &[u32]) {}
     /// Its positions simply count on, pictures or not.
     fn turned(&mut self) {}
     fn chunk(&mut self, ids: &[u32]) {

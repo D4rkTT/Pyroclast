@@ -730,14 +730,18 @@ KERNEL WG(64) void d_embed(EmbedArgs a) {
 // fetches just these rows. An end-of-text token cuts off what came before it.
 #define EOT 248044u
 struct PleRowArgs { const u8* table; const u32* past; void* y; i32 pos; f32 scale; };   // past = the token at position 0; scale: of an FP8 table
-template <class F> DEV void ple_row(const PleRowArgs& a) {
+// Row g of the 16 of the token at position p (`rows` in grams.rs picks the same).
+DEV u64 ple_pick(const u32* past, int p, int g) {
     static const __attribute__((device)) u32 size[16] = {10000019, 10000079, 10000103, 10000121, 10000139, 10000141, 10000169, 10000189, 10000223, 10000229, 10000247, 10000253, 10000261, 10000271, 10000303, 10000339};
     static const __attribute__((device)) u32 from[16] = {0, 10000019, 20000098, 30000201, 40000322, 50000461, 60000602, 70000771, 80000960, 90001183, 100001412, 110001659, 120001912, 130002173, 140002444, 150002747};
-    const int g = gid(), t = gidy(), lane = tid(), p = a.pos + t;
-    const u32 t0 = a.past[p], t1 = p >= 1 ? a.past[p - 1] : EOT, t2 = t1 != EOT && p >= 2 ? a.past[p - 2] : EOT;
+    const u32 t0 = past[p], t1 = p >= 1 ? past[p - 1] : EOT, t2 = t1 != EOT && p >= 2 ? past[p - 2] : EOT;
     u64 m = (u64)t0 * 23703573157769ull ^ (u64)t1 * 20109073645365ull;
     if (g >= 8) m ^= (u64)t2 * 8052911324071ull;
-    const u64 row = m % size[g] + from[g];
+    return m % size[g] + from[g];
+}
+template <class F> DEV void ple_row(const PleRowArgs& a) {
+    const int g = gid(), t = gidy(), lane = tid(), p = a.pos + t;
+    const u64 row = ple_pick(a.past, p, g);
 #ifdef NV4
     F* y = (F*)a.y + (i64)t * H + g * 128 + lane * 4;
     const u32 q = *(const u32*)(a.table + row * 128 + lane * 4);
@@ -763,6 +767,29 @@ template <class F> DEV void ple_row(const PleRowArgs& a) {
 }
 KERNEL WG(32) void d_ple_rows(PleRowArgs a) { ple_row<f32>(a); }
 KERNEL WG(32) void p_ple_rows(PleRowArgs a) { ple_row<f16>(a); }
+
+// With the table on the drive (grams.rs) the processor reads the rows. In decode the GPU has the tokens first: at the start of a pass
+// it says which rows it wants, one group for up to 4 tokens, and after block 0 it waits for their values. `host`: memory both see,
+// in u32s: 0 the number of the request, 1 its tokens, from 16 their rows; 256 the number of the answer, from 1024 the values.
+struct PleAskArgs { const u32* past; u32* host; i32 pos, n; u32 seq; };
+KERNEL WG(64) void d_ple_ask(PleAskArgs a) {
+    const int lane = tid(), t = lane >> 4;
+    if (t < a.n) a.host[16 + lane] = (u32)ple_pick(a.past, a.pos + t, lane & 15);
+    if (lane == 0) a.host[1] = (u32)a.n;
+    __builtin_amdgcn_fence(__ATOMIC_SEQ_CST, "");
+    barrier();
+    if (lane == 0) host_store((volatile u32*)a.host, a.seq);
+}
+struct PleGotArgs { const u32* host; f32* y; u32 seq; };
+KERNEL WG(32) void d_ple_got(PleGotArgs a) {
+    const int g = gid(), t = gidy(), lane = tid();
+    if (lane == 0) while ((i32)(host_load((const volatile u32*)a.host + 256) - a.seq) < 0) __builtin_amdgcn_s_sleep(1);
+    barrier();
+    const f32* x = (const f32*)(a.host + 1024) + (i64)t * H + g * 128 + lane * 4;
+    f32* y = a.y + (i64)t * H + g * 128 + lane * 4;
+#pragma unroll
+    for (int i = 0; i < 4; ++i) y[i] = x[i];
+}
 
 struct PleArgs { f32* st; const void* kv; const f32* nk; const f32* nq; const f32* nc; const f32* conv; f32* n; const f32* from; f32* to; i32 T, off; f32 eps; };
 DEV f32 group_sum(f32 v, f32* sums) {                      // over a group of 256

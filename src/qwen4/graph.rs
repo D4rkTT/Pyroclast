@@ -4,7 +4,7 @@
 // A block: mix the four streams into one vector, linear attention or attention, add the result back to the streams, mix again,
 // experts, add. Adding back and the next mixer's normalization are one kernel ("enter").
 
-use super::kvq;
+use super::{grams, kvq};
 use crate::picture::Places;
 const KX: usize = 8;
 const LOW: usize = 256; // a mixer's narrow middle
@@ -53,6 +53,8 @@ const STATE: usize = PAST + 9 * WIDE * 4;
 #[repr(C)] #[derive(Clone, Copy, Default)] struct EnterA { st: Ptr, u: Ptr, inj: Ptr, norm: Ptr, winj: Ptr, xn: Ptr, inj2: Ptr, eps: f32, pad: i32, route: Ptr, part: Ptr, flag: Ptr, cpu: Ptr, seq: u32, wts: Ptr, on_gpu: Ptr, x: Ptr, gate: Ptr }
 #[repr(C)] #[derive(Clone, Copy)] struct Embed { table: Ptr, ids: Ptr, st: Ptr, past: Ptr }
 #[repr(C)] #[derive(Clone, Copy)] struct PleRow { table: Ptr, past: Ptr, y: Ptr, pos: i32, scale: f32 }
+#[repr(C)] #[derive(Clone, Copy)] struct PleAsk { past: Ptr, host: Ptr, pos: i32, n: i32, seq: u32 }
+#[repr(C)] #[derive(Clone, Copy)] struct PleGot { host: Ptr, y: Ptr, seq: u32 }
 #[repr(C)] #[derive(Clone, Copy)] struct PleA { st: Ptr, kv: Ptr, nk: Ptr, nq: Ptr, nc: Ptr, conv: Ptr, n: Ptr, from: Ptr, to: Ptr, t: i32, off: i32, eps: f32 }
 #[repr(C)] #[derive(Clone, Copy)] struct PleStep { p: PleA, st: [Ptr; RING], off: u64, ring: i32 }
 #[repr(C)] #[derive(Clone, Copy)] struct GdnA { x: Ptr, conv: Ptr, a: Ptr, dt: Ptr, norm: Ptr, out: Ptr, st: [Ptr; RING], c: u64, s: u64, ring: i32, t: i32, eps: f32 }
@@ -72,7 +74,7 @@ const STATE: usize = PAST + 9 * WIDE * 4;
 
 kernels! {
     d_table d_token d_copy d_flag s_adjust s_max s_gum s_sum s_pick t_hist t_pick t_count t_emit b_hist b_pick b_count b_emit
-    d_enter p_enter d_enter_moe p_enter_moe d_embed d_ple_rows p_ple_rows d_ple p_ple p_ple_conv d_gdn p_conv p_gdn_prep p_gdn p_gdn_blocks p_gdn_scan p_gdn_norm
+    d_enter p_enter d_enter_moe p_enter_moe d_embed d_ple_rows p_ple_rows d_ple_ask d_ple_got d_ple p_ple p_ple_conv d_gdn p_conv p_gdn_prep p_gdn p_gdn_blocks p_gdn_scan p_gdn_norm
     d_route d_ffn1 p_mul_q8 p_low1 p_lowh1 p_low2 p_mul p_mix p_router p_route p_shared1 p_expert1 p_expert2
     d_attn_prep p_attn_prep p_idx_score a_list d_choose a_dot a_soft a_val d_attn_sum p_attn_sum p_flash p_flash_list p_flash_sum p_attn_exact
     p_mix_q8 m_join m_join_many m_cast m_prep m_prep_many m_sum m_pick d_stamp v_put
@@ -832,6 +834,110 @@ pub fn iq_test() -> Result<(), String> {
     Ok(())
 }
 
+/// With the n-gram table on the drive: the rows the GPU asks for against the ones grams.rs picks, in every kind of build, and
+/// the values it takes back. No model and no table needed: the processor's part is played here. And whether the processor makes
+/// of a row's bytes what the kernels make of them when the table is in RAM, to the last bit (a made-up table of each build's type,
+/// only its first tenth, which the first of the 16 rows of every token comes from).
+pub fn ngram_test() -> Result<(), String> {
+    use crate::gguf::{f32_to_f16, F8, IQ4_NL, Q8_0};
+    use std::sync::atomic::{AtomicU32, Ordering::*};
+    let s = Stream::new();
+    let mut seed = 0x2545_F491_4F6C_DD1Du64;
+    let mut next = || { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; (seed >> 16) as u32 };
+    // tokens from all over the vocabulary, ends of text among them, also at the first two positions
+    let mut past: Vec<u32> = (0..4096).map(|_| if next() % 9 == 0 { grams::EOT } else { next() % VOCAB as u32 }).collect();
+    past[1] = grams::EOT;
+    let (dp, y) = (hip::malloc(past.len() * 4), hip::malloc(VT * H * 4));
+    s.copy_h2d(dp, past.as_ptr() as _, past.len() * 4);
+    s.sync();
+    let host = hip::host_alloc(4096 + VT * H * 4, true) as *mut u32;
+    let at = |i: usize| unsafe { &*(host.add(i) as *const AtomicU32) };
+    let mut fail = false;
+    for (name, code, ty, per) in [("8-bit", hip::gpu().qwen4(), Q8_0, 136), ("4-bit", hip::gpu().qwen4k(), IQ4_NL, 72), ("NVFP4", hip::gpu().qwen4n(), F8, 128), ("i-quants", hip::gpu().qwen4i(), IQ4_NL, 72)] {
+        let module = Module::load(code)?;
+        {
+            // 4096 rows over and over; whatever begins a block is a factor that is a number
+            const KINDS: usize = 4096;
+            const FIRST: usize = 10000019;
+            let mut rows: Vec<u8> = (0..KINDS * per).map(|_| next() as u8).collect();
+            if ty != F8 { for b in rows.chunks_exact_mut(if ty == Q8_0 { 34 } else { 18 }) { let f = f32_to_f16(0.001 + (next() % 1000) as f32 * 5e-5).to_le_bytes(); b[0] = f[0]; b[1] = f[1]; } }
+            let (many, scale, n) = (rows.repeat(16), if ty == F8 { 0.37f32 } else { 0.0 }, 2048usize);
+            let (table, out) = (hip::malloc(FIRST * per), hip::malloc(n * H * 4));
+            for at in (0..FIRST * per).step_by(many.len()) { s.copy_h2d(table + at as Ptr, many.as_ptr(), many.len().min(FIRST * per - at)); }
+            s.sync();
+            let want: Vec<f32> = (0..n).flat_map(|t| {
+                let p = 2 + t;
+                let (r, mut v) = (grams::rows(past[p], past[p - 1], past[p - 2])[0] as usize % KINDS, [0f32; 128]);
+                grams::values(ty, &rows[r * per..(r + 1) * per], scale, &mut v);
+                v
+            }).collect();
+            let a = PleRow { table, past: dp, y: out, pos: 2, scale };
+            let mut got = vec![0u8; n * H * 4];
+            s.launch(module.get("d_ple_rows"), (1, n as u32), 32, &a);
+            s.sync();
+            s.copy_d2h(got.as_mut_ptr(), out, n * H * 4);
+            s.sync();
+            let f = |i: usize| u32::from_le_bytes(got[i * 4..i * 4 + 4].try_into().unwrap());
+            let whole = (0..n * 128).filter(|&i| f(i / 128 * H + i % 128) != want[i].to_bits()).count();
+            s.launch(module.get("p_ple_rows"), (1, n as u32), 32, &a);
+            s.sync();
+            s.copy_d2h(got.as_mut_ptr(), out, n * H * 2);
+            s.sync();
+            let h = |i: usize| u16::from_le_bytes([got[i * 2], got[i * 2 + 1]]);
+            let half = (0..n * 128).filter(|&i| h(i / 128 * H + i % 128) != f32_to_f16(want[i])).count();
+            println!("{name:9} values of {n} rows of a table in RAM (type {ty}): {whole} of {} differ from the processor's as f32, {half} as f16{}", n * 128, if whole + half == 0 { "" } else { "  <-- FAIL" });
+            fail |= whole + half != 0;
+            hip::free(table);
+            hip::free(out);
+        }
+        let (mut asked, mut wrong, mut seq) = (0, 0, 100u32);
+        for pos in (0..past.len() - VT).step_by(3) {
+            let n = 1 + pos % VT;
+            seq += 1;
+            for i in 0..VT * 16 { at(16 + i).store(u32::MAX, Relaxed); }
+            s.launch(module.get("d_ple_ask"), (1, 1), 64, &PleAsk { past: dp, host: host as Ptr, pos: pos as i32, n: n as i32, seq });
+            s.sync();
+            if at(0).load(Acquire) != seq || at(1).load(Relaxed) != n as u32 { wrong += 1; }
+            for t in 0..VT {
+                let p = pos + t;
+                let want = grams::rows(past[p], if p >= 1 { past[p - 1] } else { grams::EOT }, if p >= 2 { past[p - 2] } else { grams::EOT });
+                for g in 0..16 { asked += 1; if at(16 + t * 16 + g).load(Relaxed) != if t < n { want[g] } else { u32::MAX } { wrong += 1; } }
+            }
+        }
+        println!("{name:9} rows of {asked} asked for, {wrong} wrong{}", if wrong == 0 { "" } else { "  <-- FAIL" });
+        // the answer: values in place, then its number
+        let v: Vec<f32> = (0..VT * H).map(|_| next() as f32 / 65536.0 - 0.5).collect();
+        unsafe { std::ptr::copy_nonoverlapping(v.as_ptr(), host.add(1024) as *mut f32, v.len()) };
+        at(256).store(seq, Release);
+        s.launch(module.get("d_ple_got"), (16, VT as u32), 32, &PleGot { host: host as Ptr, y, seq });
+        let mut got = vec![0f32; VT * H];
+        s.sync();
+        s.copy_d2h(got.as_mut_ptr() as *mut u8, y, got.len() * 4);
+        s.sync();
+        let differ = got.iter().zip(&v).filter(|(a, b)| a.to_bits() != b.to_bits()).count();
+        println!("{name:9} values taken back: {differ} of {} differ{}", v.len(), if differ == 0 { "" } else { "  <-- FAIL" });
+        // and it waits for an answer that comes late
+        seq += 1;
+        s.launch(module.get("d_ple_got"), (16, 1), 32, &PleGot { host: host as Ptr, y, seq });
+        let t = Instant::now();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        unsafe { *(host.add(1024) as *mut f32) = 42.0 };
+        at(256).store(seq, Release);
+        s.sync();
+        let (waited, mut one) = (t.elapsed().as_secs_f64() * 1e3, [0f32]);
+        s.copy_d2h(one.as_mut_ptr() as *mut u8, y, 4);
+        s.sync();
+        println!("{name:9} waited {waited:.0} ms for an answer 30 ms late, then took {}{}", one[0], if waited >= 30.0 && one[0] == 42.0 { "" } else { "  <-- FAIL" });
+        fail |= wrong != 0 || differ != 0 || waited < 30.0 || one[0] != 42.0;
+    }
+    hip::free(dp);
+    hip::free(y);
+    hip::host_free(host as *mut u8);
+    if fail { return Err("ngram-test: FAIL".into()); }
+    println!("ngram-test: PASS");
+    Ok(())
+}
+
 /// `pyroclast gdn-test [T]`: the prompt kernels of the linear attention alone, on made-up data for T tokens, without the model;
 /// compared with the same recurrence in f64 on the CPU. For trying a changed kernel on the card with nothing else running.
 pub fn gdn_test(t: usize) -> Result<(), String> {
@@ -1084,6 +1190,8 @@ impl Engine {
         let (k, kt, s, sc) = (self.k, self.kt, self.main, &self.sc);
         let (step, eps, i, tn) = (self.step, m.eps, n - 1, n as u32);
         s.launch(k.d_embed, (tn, 1), 64, &Embed { table: m.embed_dev, ids, st: sc.st, past: sc.past + (pos * 4) as Ptr });
+        // with the n-gram table on the drive: the rows are asked for now and wanted after block 0
+        if let Some(d) = &m.grams { s.launch(k.d_ple_ask, (1, 1), 64, &PleAsk { past: sc.past, host: d.host(), pos: pos as i32, n: n as i32, seq: d.ask() }); }
         self.enter(k.d_enter, 0, n, Some(&m.blocks[0].amix), EnterA::default());
         let mut gi = 0;
         for (b, blk) in m.blocks.iter().enumerate() {
@@ -1118,7 +1226,10 @@ impl Engine {
             let next = m.blocks.get(b + 1).map_or(&m.head_mix, |x| &x.amix);
             if b == 0 {
                 self.enter(k.d_enter_moe, 0, n, None, e);
-                s.launch(k.d_ple_rows, (16, tn), 32, &PleRow { table: m.ple.table, past: sc.past, y: sc.emb, pos: pos as i32, scale: m.ple.scale });
+                match &m.grams {
+                    Some(d) => s.launch(k.d_ple_got, (16, tn), 32, &PleGot { host: d.host(), y: sc.emb, seq: d.asked() }),
+                    None => s.launch(k.d_ple_rows, (16, tn), 32, &PleRow { table: m.ple.table, past: sc.past, y: sc.emb, pos: pos as i32, scale: m.ple.scale }),
+                }
                 self.gemv(&m.ple.kv, sc.emb, sc.proj, n);
                 s.launch(k.d_ple, (4, 1), 256, &PleStep { p: self.ple_args(n), st: self.state, off: PAST as u64, ring: self.ring as i32 });
                 self.enter(k.d_enter, 0, n, Some(next), EnterA::default());
@@ -1297,6 +1408,9 @@ impl Engine {
         self.placed = (self.sc.place.wrapping_sub((from * 8) as Ptr), (pos + ids.len()) as i32, (pos + ids.len()) as i32 - p.next() as i32);
     }
 
+    /// What a prompt goes on with after the chunk that is read next. With the n-gram table on the drive its rows are read meanwhile.
+    fn rows_ahead(&self, ids: &[u32]) { if let Some(d) = &self.m.grams { d.coming(ids[..ids.len().min(self.opt.chunk)].iter().map(|&t| word(t)).collect()); } }
+
     /// After a conversation came back from RAM: the GPU's list of its tokens.
     fn restored(&self) {
         let v: Vec<u32> = self.tokens.iter().map(|&t| word(t)).collect();
@@ -1311,6 +1425,9 @@ impl Engine {
         s.launch(k.d_embed, (t as u32, 1), 64, &Embed { table: m.embed_dev, ids: p(self.h_ids), st: self.sc.st, past: self.sc.past + (pos * 4) as Ptr });
         self.place_pictures(pos, t);
         self.place_tokens(ids);
+        // with the n-gram table on the drive: the chunk's rows are read from now on, unless they were already; block 1 wants them
+        let last = |i: usize| if pos >= i { word(self.tokens[pos - i]) } else { grams::EOT };
+        let rows = m.grams.as_ref().map(|d| d.chunk([last(2), last(1)], unsafe { std::slice::from_raw_parts(self.h_ids, t) }));
         let ring0 = self.ring;
         let subs: Vec<(usize, usize)> = (0..t).step_by(SUB).map(|o| (o, SUB.min(t - o))).collect();
         let half = |p: Ptr, o: usize| p + (o * H * 2) as Ptr;
@@ -1322,7 +1439,10 @@ impl Engine {
             for (j, &(o, n)) in subs.iter().enumerate() {
                 let (from, to) = (self.state[(ring0 + j) % RING], self.state[(ring0 + j + 1) % RING]);
                 if b == 1 {
-                    s.launch(k.p_ple_rows, (16, n as u32), 32, &PleRow { table: m.ple.table, past: sc.past, y: sc.emb, pos: (pos + o) as i32, scale: m.ple.scale });
+                    match (rows, &m.grams) {
+                        (Some(r), Some(d)) => { if j == 0 { d.ready(); } s.copy_h2d(sc.emb, unsafe { r.add(o * H * 2) }, n * H * 2); }
+                        _ => s.launch(k.p_ple_rows, (16, n as u32), 32, &PleRow { table: m.ple.table, past: sc.past, y: sc.emb, pos: (pos + o) as i32, scale: m.ple.scale }),
+                    }
                     self.gemm(&m.ple.kv, sc.emb, sc.proj, n, WIDE + H);
                     let a = PleA { st: sc.st + (o * WIDE * 4) as Ptr, from: from + PAST as Ptr, to: to + PAST as Ptr, ..self.ple_args(n) };
                     s.launch(k.p_ple, (4, n as u32), 256, &a);
@@ -1450,7 +1570,10 @@ impl Engine {
         t("experts 1", 40, m.experts_bytes(0).0, &|| s.launch(k.d_ffn1, (128, 1), 256, &f));
         t("experts 2, shared expert 2", 40, m.experts_bytes(0).1 + q.s2.bytes(), &|| s.launch(kt.d_ffn2[0], (32 + 256, 1), 128, &f));
         t("enter after experts", 40, 0, &|| self.enter(k.d_enter_moe, 0, 1, Some(&b0.fmix), EnterA { u: sc.us, route: sc.route, part: sc.part, ..e0 }));
-        t("n-grams, rows from RAM", 1, 0, &|| s.launch(k.d_ple_rows, (16, 1), 32, &PleRow { table: m.ple.table, past: sc.past, y: sc.emb, pos: 2, scale: m.ple.scale }));
+        match &m.grams {
+            Some(d) => t("n-grams, rows from the drive", 1, 0, &|| { s.launch(k.d_ple_ask, (1, 1), 64, &PleAsk { past: sc.past, host: d.host(), pos: 2, n: 1, seq: d.ask() }); s.launch(k.d_ple_got, (16, 1), 32, &PleGot { host: d.host(), y: sc.emb, seq: d.asked() }); }),
+            None => t("n-grams, rows from RAM", 1, 0, &|| s.launch(k.d_ple_rows, (16, 1), 32, &PleRow { table: m.ple.table, past: sc.past, y: sc.emb, pos: 2, scale: m.ple.scale })),
+        }
         t("n-grams, key and value", 1, m.ple.kv.bytes(), &|| self.gemv(&m.ple.kv, sc.emb, sc.proj, 1));
         t("n-grams, gate, convolution", 1, 0, &|| s.launch(k.d_ple, (4, 1), 256, &PleStep { p: self.ple_args(1), st: self.state, off: PAST as u64, ring: 0 }));
         t("attention, projection", 10, a.proj.bytes() + a.idx.bytes(), &|| self.heads(a, 1));

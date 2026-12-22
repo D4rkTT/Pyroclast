@@ -2,7 +2,7 @@
 // Files with NVFP4 experts (made for the Ember engine) have them as in nv.rs, the n-gram table in FP8, and some dense weights apart or as bf16.
 // Files with experts in i-quants (GSQ-RCO) have them as in iq.rs, their large projections in K formats or IQ4_XS (kq.rs), their words as bf16.
 use super::experts::{self, pair_row, place, M, S1, W1, W2};
-use super::{iq, kq, maths, nv};
+use super::{grams, iq, kq, maths, nv};
 use crate::gguf::{self, f16_to_f32, Aligned, Gguf, Tensor};
 use crate::hip::{self, Ptr, Stream};
 use crate::mem::{self, gpu_host};
@@ -66,6 +66,7 @@ pub struct Model {
     pub four: bool,           // a 4-bit file: experts as in kq.rs, shared experts and most dense weights 8 bits, tables 4
     pub nv: bool,             // experts in NVFP4 as in nv.rs, shared experts 8 bits, the n-gram table FP8
     pub iq: bool,             // experts in i-quants as in iq.rs, shared experts 8 bits, the words bf16, the n-gram table 4 bits or bf16
+    pub grams: Option<grams::Drive>, // the n-gram table if it stays on the drive: then `ple.table` is no address
     pub kinds: Vec<u8>,       // of the experts, by block: index into kq::KINDS, or iq::kind; 0 in an 8-bit file
     pub embed_dev: Ptr,       // page-locked rows as in the file, 64 blocks each, as the GPU addresses them
     pub eps: f32,
@@ -457,7 +458,8 @@ fn halves(v: &[f32], exact: bool) -> Result<(Vec<u16>, f32), String> {
 }
 
 impl Model {
-    pub fn load(g: &Gguf, draft: Option<&Gguf>, threads: usize) -> Result<Model, String> {
+    /// `far`: the n-gram table stays on the drive (--ngrams ssd). A bf16 one always does.
+    pub fn load(g: &Gguf, draft: Option<&Gguf>, threads: usize, far: bool) -> Result<Model, String> {
         match g.meta.get("general.architecture") {
             Some(gguf::Value::Str(s)) if s == b"qwen4exp" => {}
             a => return Err(format!("not a Qwen4 file: {a:?}")),
@@ -512,18 +514,22 @@ impl Model {
         let rot: Vec<f32> = (0..1024).flat_map(turn).chain((0..1024).flat_map(|p| turn(p * 1024))).collect();
         let rot = l.dev(&rot);
         let block = if four || iq { 18 } else { 34 };
+        // an n-gram table in bf16 is 38 GiB: no kernel reads it from RAM, its rows come from the drive
+        let wide = iq && g.tensor("per_layer_token_embd.weight")?.ty == gguf::BF16;
+        let far = far || wide;
         for (name, k, n, step, to) in [("token_embd.weight", H, VOCAB, 4096, 1), ("per_layer_token_embd.weight", 128, PLE_ROWS, 65536, 2)] {
             let t = g.tensor(name)?;
-            let ty = if nv && to == 2 { gguf::F8 } else if iq && to == 1 { gguf::BF16 } else if four || iq { gguf::IQ4_NL } else { gguf::Q8_0 };
+            let ty = if nv && to == 2 { gguf::F8 } else if iq && (to == 1 || wide) { gguf::BF16 } else if four || iq { gguf::IQ4_NL } else { gguf::Q8_0 };
             if t.ty != ty || t.dims != [k, n] { return Err(format!("{name}: expected type {ty}, {k} x {n}, found type {} {:?}", t.ty, t.dims)); }
+            if to == 2 && far { continue; }
             for from in (0..n).step_by(step) { l.jobs.push(Job::Table { name, from, rows: step.min(n - from), to }); }
         }
         let t = std::time::Instant::now();
-        let (n, table) = ((if iq { VOCAB * H * 2 } else { VOCAB * H / 32 * block }).next_multiple_of(4096), (if nv { PLE_ROWS * 128 } else { PLE_ROWS * 128 / 32 * block }).next_multiple_of(4096));
+        let (n, table) = ((if iq { VOCAB * H * 2 } else { VOCAB * H / 32 * block }).next_multiple_of(4096), if far { 0 } else { (if nv { PLE_ROWS * 128 } else { PLE_ROWS * 128 / 32 * block }).next_multiple_of(4096) });
         let (embed, embed_dev) = gpu_host(n)?;
-        let (grams, grams_dev) = gpu_host(table)?;
+        let (rows, rows_dev) = if far { (std::ptr::null_mut(), 0) } else { gpu_host(table)? };
         mem::told(n + table, 0, t);
-        let (scales, main) = l.run(threads, embed, grams)?;
+        let (scales, main) = l.run(threads, embed, rows)?;
         let mut later = [main, vec![]];
         let fix = |m: &mut Mat| if m.half() { m.scale = scales[m.scale as usize]; };
         let mut vram = l.v.total;
@@ -536,9 +542,12 @@ impl Model {
         fix(&mut ple.kv);
         fix(&mut head_mix.down);
         fix(&mut head_mix.up);
-        ple.table = grams_dev;
+        ple.table = rows_dev;
+        let grams = if far { Some(grams::Drive::new(grams::Table::of(g, ple.scale)?)?) } else { None };
+        if let Some(d) = &grams { eprintln!("  the n-gram table stays on the drive ({:.1} GiB): the 16 rows of every token are read from there, {:.0} rows per second when tried", d.table().bytes() as f64 / (1u64 << 30) as f64, d.speed); }
+        let table = table + grams.as_ref().map_or(0, |d| d.locked);
         let eps = match g.meta.get("qwen4exp.attention.layer_norm_rms_epsilon") { Some(gguf::Value::Float(f)) => *f as f32, _ => 1e-6 };
-        Ok(Model { blocks, ple, head_mix, head, rot, store: Store::none(), later, host: n + table, four, nv, iq, kinds, embed_dev, eps, ctx: (g.int("qwen4exp.context_length").unwrap_or(1 << 20) as usize).min(1 << 20), vram, draft })
+        Ok(Model { blocks, ple, head_mix, head, rot, store: Store::none(), later, host: n + table, four, nv, iq, grams, kinds, embed_dev, eps, ctx: (g.int("qwen4exp.context_length").unwrap_or(1 << 20) as usize).min(1 << 20), vram, draft })
     }
     /// Loads the experts into `places` places in RAM; the ones with an address in `direct` end up there, in VRAM, and only there.
     pub fn load_experts(&mut self, g: &Gguf, draft: Option<&Gguf>, threads: usize, places: usize, direct: Vec<Ptr>) -> Result<(), String> {
