@@ -1,0 +1,30 @@
+$ cargo build --release --features as-rdna4 --target-dir target/as-rdna4
+$ pyroclast iq-test (as-rdna4)
+126 lines "off by"
+iq-test: PASS
+$ pyroclast ngram-test (as-rdna4)
+8-bit     values of 2048 rows of a table in RAM (type 8): 0 of 262144 differ from the processor's as f32, 0 as f16
+8-bit     rows of 87296 asked for, 0 wrong
+8-bit     values taken back: 0 of 8192 differ
+8-bit     waited 30 ms for an answer 30 ms late, then took 42
+4-bit     values of 2048 rows of a table in RAM (type 20): 0 of 262144 differ from the processor's as f32, 0 as f16
+4-bit     rows of 87296 asked for, 0 wrong
+4-bit     values taken back: 0 of 8192 differ
+4-bit     waited 30 ms for an answer 30 ms late, then took 42
+NVFP4     values of 2048 rows of a table in RAM (type 43): 0 of 262144 differ from the processor's as f32, 0 as f16
+NVFP4     rows of 87296 asked for, 0 wrong
+NVFP4     values taken back: 0 of 8192 differ
+NVFP4     waited 30 ms for an answer 30 ms late, then took 42
+i-quants  values of 2048 rows of a table in RAM (type 20): 0 of 262144 differ from the processor's as f32, 0 as f16
+i-quants  rows of 87296 asked for, 0 wrong
+i-quants  values taken back: 0 of 8192 differ
+i-quants  waited 30 ms for an answer 30 ms late, then took 42
+ngram-test: PASS
+
+Logits of the last 60 of 6,000 tokens (ids6000.txt), with PYROCLAST_PROMPT_GDN=fp32 PYROCLAST_PROMPT_ATTN=fp32, normal build against as-rdna4:
+  Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --ngrams ram, decode: the same 59596800 bytes
+  Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --ngrams ram, prefill: the same 59596800 bytes
+  Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --ngrams ssd, decode: the same 59596800 bytes
+  Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --ngrams ssd, prefill: the same 59596800 bytes
+  Dark-Frost-35B-RCO-Imatrix-IQ3_XXS-00001-of-00002.gguf , decode: the same 59596800 bytes
+  Dark-Frost-35B-RCO-Imatrix-IQ3_XXS-00001-of-00002.gguf , prefill: the same 59596800 bytes

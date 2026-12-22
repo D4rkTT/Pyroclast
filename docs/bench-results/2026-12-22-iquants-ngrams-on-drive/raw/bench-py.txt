@@ -1,0 +1,25 @@
+Pyroclast at http://127.0.0.1:8083: 10240 of 10240 experts in VRAM, context 524,288
+warmup                     completed    0.10 s, 421 tok/s read, 102 tok/s wrote
+performance-short-r1       truncated    2.17 s, 596 tok/s read, 247 tok/s wrote
+performance-prompt-4k-r1   truncated    3.29 s, 6183 tok/s read, 215 tok/s wrote
+performance-prompt-16k-r1  truncated    5.99 s, 6051 tok/s read, 221 tok/s wrote
+performance-short-r2       completed    2.28 s, 212 tok/s read, 241 tok/s wrote
+performance-prompt-4k-r2   truncated    3.15 s, 6187 tok/s read, 228 tok/s wrote
+performance-prompt-16k-r2  truncated    6.15 s, 6038 tok/s read, 208 tok/s wrote
+performance-short-r3       truncated    2.33 s, 184 tok/s read, 252 tok/s wrote
+performance-prompt-4k-r3   truncated    3.12 s, 6186 tok/s read, 232 tok/s wrote
+performance-prompt-16k-r3  truncated    6.03 s, 6030 tok/s read, 219 tok/s wrote
+sanity-I1                  completed    0.32 s, 161 tok/s read, 474 tok/s wrote | PASS
+sanity-I2                  completed    0.16 s, 621 tok/s read, 275 tok/s wrote | FAIL: answer is not one JSON value: Expecting value: line 1 column 1 (char 0)
+sanity-I3                  completed    0.13 s, 569 tok/s read, 408 tok/s wrote | PASS
+sanity-I4                  completed    0.09 s, 470 tok/s read, 112 tok/s wrote | PASS
+sanity-R1                  completed    0.94 s, 6219 tok/s read, 192 tok/s wrote | PASS
+sanity-R2                  completed    1.45 s, 5130 tok/s read, 34 tok/s wrote | FAIL: expected 'BASALT-118', got 'The storage_label is **BASALT-118**.'
+sanity-R3                  completed    3.80 s, 5908 tok/s read, 156 tok/s wrote | PASS
+sanity-R4                  completed    3.93 s, 5859 tok/s read, 260 tok/s wrote | FAIL: answer is not one JSON value: Expecting value: line 1 column 1 (char 0)
+sanity-T1                  completed    0.50 s, 471 tok/s read, 314 tok/s wrote | PASS
+sanity-T2                  completed    0.29 s, 1646 tok/s read, 261 tok/s wrote | PASS
+sanity-T3                  completed    0.29 s, 1721 tok/s read, 322 tok/s wrote | PASS
+sanity-T4                  completed    0.25 s, 1648 tok/s read, 327 tok/s wrote | PASS
+
+wrote /tmp/pyro-scr/res/standard-dark-frost/2026-12-22-pyroclast-xtx-152302  (sanity 9/12)

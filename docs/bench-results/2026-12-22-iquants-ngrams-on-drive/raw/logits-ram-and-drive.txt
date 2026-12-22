@@ -1,0 +1,26 @@
+Logits of the last 100 of 6,000 tokens (ids6000.txt), read as a prompt (prefill) and token by token (decode): pyroclast logits --ids ids6000.txt --from 5900 --out X --model FILE --ngrams ram|ssd --chunk N
+
+Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS (all experts in VRAM):
+  --ngrams ram --chunk 2048:  ready after 13.3 s: 10240 of 10240 experts in VRAM, context up to 524288, prompts in chunks of 2048, 55 us per expert over PCIe
+  --ngrams ram --chunk 16384:  ready after 12.8 s: 10240 of 10240 experts in VRAM, context up to 524288, prompts in chunks of 16384, 55 us per expert over PCIe
+  --ngrams ssd --chunk 2048:  ready after 9.1 s: 10240 of 10240 experts in VRAM, context up to 524288, prompts in chunks of 2048, 55 us per expert over PCIe
+  --ngrams ssd --chunk 16384:  ready after 9.2 s: 10240 of 10240 experts in VRAM, context up to 524288, prompts in chunks of 16384, 55 us per expert over PCIe
+  --chunk 2048, decode: the same 99328000 bytes with the table in RAM and on the drive (md5 22c6384172653f3846f4121a20a34f09)
+  --chunk 2048, prefill: the same 99328000 bytes with the table in RAM and on the drive (md5 acb6ed81ad929da21434508de0edf43b)
+  --chunk 16384, decode: the same 99328000 bytes with the table in RAM and on the drive (md5 22c6384172653f3846f4121a20a34f09)
+  --chunk 16384, prefill: the same 99328000 bytes with the table in RAM and on the drive (md5 acb6ed81ad929da21434508de0edf43b)
+
+Dark-Frost-35B-NVFP4-Q8dense (363 experts do not fit into VRAM and are computed by the processor when needed), --chunk 2048, two starts each:
+  the same tokens
+  --ngrams ram, start 1:  ready after 18.2 s: 9877 of 10240 experts in VRAM, context up to 77824, prompts in chunks of 2048, 68 us per expert over PCIe
+  --ngrams ram, start 2:  ready after 18.3 s: 9877 of 10240 experts in VRAM, context up to 69632, prompts in chunks of 2048, 68 us per expert over PCIe
+  --ngrams ssd, start 1:  ready after 13.8 s: 9877 of 10240 experts in VRAM, context up to 524288, prompts in chunks of 2048, 68 us per expert over PCIe
+  --ngrams ssd, start 2:  ready after 13.9 s: 9877 of 10240 experts in VRAM, context up to 524288, prompts in chunks of 2048, 68 us per expert over PCIe
+  decode   RAM against RAM                   : 100 of 100 rows differ, mean KL 2.35e-03, worst 2.72e-02, same best token 99/100
+  decode   drive against drive               :   0 of 100 rows differ, mean KL 9.72e-18, worst 3.56e-16, same best token 100/100
+  decode   RAM against drive, first starts   : 100 of 100 rows differ, mean KL 1.96e-03, worst 2.43e-02, same best token 99/100
+  decode   RAM against drive, second starts  : 100 of 100 rows differ, mean KL 9.93e-04, worst 1.54e-02, same best token 100/100
+  prefill  RAM against RAM                   : 100 of 100 rows differ, mean KL 1.15e-03, worst 1.59e-02, same best token 100/100
+  prefill  drive against drive               :   0 of 100 rows differ, mean KL 1.46e-19, worst 2.62e-16, same best token 100/100
+  prefill  RAM against drive, first starts   : 100 of 100 rows differ, mean KL 2.33e-03, worst 5.25e-02, same best token 100/100
+  prefill  RAM against drive, second starts  : 100 of 100 rows differ, mean KL 1.92e-03, worst 2.93e-02, same best token 100/100

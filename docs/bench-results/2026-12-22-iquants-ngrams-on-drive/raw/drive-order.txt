@@ -1,0 +1,29 @@
+$ drive-order Dark-Frost-35B-ngram-BF16.gguf
+warm-up, random order              128 threads:  457499 rows/s
+round 1
+random order                        64 threads:  479330 rows/s
+sorted order                        64 threads:  310859 rows/s
+sorted, taken in strides of 4099    64 threads:  478660 rows/s
+sorted, taken in strides of 65537   64 threads:  485490 rows/s
+random order                       128 threads:  629333 rows/s
+sorted order                       128 threads:  356960 rows/s
+sorted, taken in strides of 4099   128 threads:  629613 rows/s
+sorted, taken in strides of 65537  128 threads:  634108 rows/s
+round 2
+random order                        64 threads:  478225 rows/s
+sorted order                        64 threads:  312962 rows/s
+sorted, taken in strides of 4099    64 threads:  477518 rows/s
+sorted, taken in strides of 65537   64 threads:  487152 rows/s
+random order                       128 threads:  630779 rows/s
+sorted order                       128 threads:  359634 rows/s
+sorted, taken in strides of 4099   128 threads:  629994 rows/s
+sorted, taken in strides of 65537  128 threads:  632675 rows/s
+round 3
+random order                        64 threads:  480298 rows/s
+sorted order                        64 threads:  312833 rows/s
+sorted, taken in strides of 4099    64 threads:  478679 rows/s
+sorted, taken in strides of 65537   64 threads:  485919 rows/s
+random order                       128 threads:  630538 rows/s
+sorted order                       128 threads:  360482 rows/s
+sorted, taken in strides of 4099   128 threads:  629036 rows/s
+sorted, taken in strides of 65537  128 threads:  633970 rows/s

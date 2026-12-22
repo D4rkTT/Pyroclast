@@ -1,0 +1,231 @@
+nemochonk-gfx1100.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1101.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1102.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1103.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1150.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1151.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1152.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1153.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1200.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+nemochonk-gfx1201.co          169 kernels before,  169 the same, 0 differ, 0 gone, 0 new
+probe-gfx1100.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1101.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1102.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1103.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1150.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1151.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1152.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1153.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1200.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+probe-gfx1201.co                6 kernels before,    6 the same, 0 differ, 0 gone, 0 new
+qwen4-gfx1100.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 276 and 276 lines, 2 differ
+        63: s_add_u32 s12, s12, 0xfffc95f8   |   s_add_u32 s12, s12, 0xfffb7638
+        177: s_add_u32 s8, s8, 0xfffc9454   |   s_add_u32 s8, s8, 0xfffb7494
+    p_ple_rows: 278 and 278 lines, 2 differ
+        63: s_add_u32 s12, s12, 0xfffc9178   |   s_add_u32 s12, s12, 0xfffb7138
+        177: s_add_u32 s8, s8, 0xfffc8fd4   |   s_add_u32 s8, s8, 0xfffb6f94
+qwen4-gfx1101.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 276 and 276 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc96f8   |   s_add_u32 s14, s14, 0xfffb7738
+        177: s_add_u32 s10, s10, 0xfffc9554   |   s_add_u32 s10, s10, 0xfffb7594
+    p_ple_rows: 278 and 278 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc9278   |   s_add_u32 s14, s14, 0xfffb7238
+        177: s_add_u32 s10, s10, 0xfffc90d4   |   s_add_u32 s10, s10, 0xfffb7094
+qwen4-gfx1102.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 276 and 276 lines, 2 differ
+        63: s_add_u32 s12, s12, 0xfffc96f8   |   s_add_u32 s12, s12, 0xfffb7638
+        177: s_add_u32 s8, s8, 0xfffc9554   |   s_add_u32 s8, s8, 0xfffb7494
+    p_ple_rows: 278 and 278 lines, 2 differ
+        63: s_add_u32 s12, s12, 0xfffc9278   |   s_add_u32 s12, s12, 0xfffb7138
+        177: s_add_u32 s8, s8, 0xfffc90d4   |   s_add_u32 s8, s8, 0xfffb6f94
+qwen4-gfx1103.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 276 and 276 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc97f8   |   s_add_u32 s14, s14, 0xfffb7738
+        177: s_add_u32 s10, s10, 0xfffc9654   |   s_add_u32 s10, s10, 0xfffb7594
+    p_ple_rows: 278 and 278 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc9378   |   s_add_u32 s14, s14, 0xfffb7238
+        177: s_add_u32 s10, s10, 0xfffc91d4   |   s_add_u32 s10, s10, 0xfffb7094
+qwen4-gfx1150.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 275 and 275 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc94f4   |   s_add_u32 s14, s14, 0xfffb7434
+        178: s_add_u32 s10, s10, 0xfffc934c   |   s_add_u32 s10, s10, 0xfffb728c
+    p_ple_rows: 277 and 277 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc9078   |   s_add_u32 s14, s14, 0xfffb6f38
+        177: s_add_u32 s10, s10, 0xfffc8ed0   |   s_add_u32 s10, s10, 0xfffb6d90
+qwen4-gfx1151.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 275 and 275 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc94f4   |   s_add_u32 s14, s14, 0xfffb7534
+        178: s_add_u32 s10, s10, 0xfffc934c   |   s_add_u32 s10, s10, 0xfffb738c
+    p_ple_rows: 277 and 277 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc9078   |   s_add_u32 s14, s14, 0xfffb7038
+        177: s_add_u32 s10, s10, 0xfffc8ed0   |   s_add_u32 s10, s10, 0xfffb6e90
+qwen4-gfx1152.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 275 and 275 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc94f4   |   s_add_u32 s14, s14, 0xfffb7434
+        178: s_add_u32 s10, s10, 0xfffc934c   |   s_add_u32 s10, s10, 0xfffb728c
+    p_ple_rows: 277 and 277 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc9078   |   s_add_u32 s14, s14, 0xfffb6f38
+        177: s_add_u32 s10, s10, 0xfffc8ed0   |   s_add_u32 s10, s10, 0xfffb6d90
+qwen4-gfx1153.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 275 and 275 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc94f4   |   s_add_u32 s14, s14, 0xfffb7434
+        178: s_add_u32 s10, s10, 0xfffc934c   |   s_add_u32 s10, s10, 0xfffb728c
+    p_ple_rows: 277 and 277 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc9078   |   s_add_u32 s14, s14, 0xfffb6f38
+        177: s_add_u32 s10, s10, 0xfffc8ed0   |   s_add_u32 s10, s10, 0xfffb6d90
+qwen4-gfx1200.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 278 and 278 lines, 2 differ
+        59: s_add_co_u32 s16, s16, 0xfffc9028   |   s_add_co_u32 s16, s16, 0xfffb6a68
+        170: s_add_co_u32 s12, s12, 0xfffc8e88   |   s_add_co_u32 s12, s12, 0xfffb68c8
+    p_ple_rows: 280 and 280 lines, 2 differ
+        59: s_add_co_u32 s16, s16, 0xfffc8ba8   |   s_add_co_u32 s16, s16, 0xfffb6568
+        169: s_add_co_u32 s12, s12, 0xfffc8a0c   |   s_add_co_u32 s12, s12, 0xfffb63cc
+qwen4-gfx1201.co              170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 278 and 278 lines, 2 differ
+        59: s_add_co_u32 s16, s16, 0xfffc9028   |   s_add_co_u32 s16, s16, 0xfffb6a68
+        170: s_add_co_u32 s12, s12, 0xfffc8e88   |   s_add_co_u32 s12, s12, 0xfffb68c8
+    p_ple_rows: 280 and 280 lines, 2 differ
+        59: s_add_co_u32 s16, s16, 0xfffc8ba8   |   s_add_co_u32 s16, s16, 0xfffb6568
+        169: s_add_co_u32 s12, s12, 0xfffc8a0c   |   s_add_co_u32 s12, s12, 0xfffb63cc
+qwen4k-gfx1100.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 313 and 313 lines, 2 differ
+        63: s_add_u32 s12, s12, 0xfffc8ff4   |   s_add_u32 s12, s12, 0xfffb7034
+        177: s_add_u32 s6, s6, 0xfffc8e50   |   s_add_u32 s6, s6, 0xfffb6e90
+    p_ple_rows: 316 and 316 lines, 2 differ
+        64: s_add_u32 s12, s12, 0xfffc8a70   |   s_add_u32 s12, s12, 0xfffb6a30
+        178: s_add_u32 s2, s2, 0xfffc88c8   |   s_add_u32 s2, s2, 0xfffb6888
+qwen4k-gfx1101.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 313 and 313 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc90f4   |   s_add_u32 s14, s14, 0xfffb7134
+        177: s_add_u32 s6, s6, 0xfffc8f50   |   s_add_u32 s6, s6, 0xfffb6f90
+    p_ple_rows: 316 and 316 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc8b74   |   s_add_u32 s14, s14, 0xfffb6b34
+        177: s_add_u32 s6, s6, 0xfffc89cc   |   s_add_u32 s6, s6, 0xfffb698c
+qwen4k-gfx1102.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 313 and 313 lines, 2 differ
+        63: s_add_u32 s12, s12, 0xfffc90f4   |   s_add_u32 s12, s12, 0xfffb7034
+        177: s_add_u32 s6, s6, 0xfffc8f50   |   s_add_u32 s6, s6, 0xfffb6e90
+    p_ple_rows: 316 and 316 lines, 2 differ
+        64: s_add_u32 s12, s12, 0xfffc8b70   |   s_add_u32 s12, s12, 0xfffb6a30
+        178: s_add_u32 s2, s2, 0xfffc89c8   |   s_add_u32 s2, s2, 0xfffb6888
+qwen4k-gfx1103.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 313 and 313 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc91f4   |   s_add_u32 s14, s14, 0xfffb7134
+        177: s_add_u32 s6, s6, 0xfffc9050   |   s_add_u32 s6, s6, 0xfffb6f90
+    p_ple_rows: 316 and 316 lines, 2 differ
+        63: s_add_u32 s14, s14, 0xfffc8c74   |   s_add_u32 s14, s14, 0xfffb6b34
+        177: s_add_u32 s6, s6, 0xfffc8acc   |   s_add_u32 s6, s6, 0xfffb698c
+qwen4k-gfx1150.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 312 and 312 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc8ef0   |   s_add_u32 s14, s14, 0xfffb6e30
+        179: s_add_u32 s6, s6, 0xfffc8d44   |   s_add_u32 s6, s6, 0xfffb6c84
+    p_ple_rows: 314 and 314 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc8968   |   s_add_u32 s14, s14, 0xfffb6828
+        178: s_add_u32 s6, s6, 0xfffc87c0   |   s_add_u32 s6, s6, 0xfffb6680
+qwen4k-gfx1151.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 312 and 312 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc8ef0   |   s_add_u32 s14, s14, 0xfffb6f30
+        179: s_add_u32 s6, s6, 0xfffc8d44   |   s_add_u32 s6, s6, 0xfffb6d84
+    p_ple_rows: 314 and 314 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc8968   |   s_add_u32 s14, s14, 0xfffb6928
+        178: s_add_u32 s6, s6, 0xfffc87c0   |   s_add_u32 s6, s6, 0xfffb6780
+qwen4k-gfx1152.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 312 and 312 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc8ef0   |   s_add_u32 s14, s14, 0xfffb6e30
+        179: s_add_u32 s6, s6, 0xfffc8d44   |   s_add_u32 s6, s6, 0xfffb6c84
+    p_ple_rows: 314 and 314 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc8968   |   s_add_u32 s14, s14, 0xfffb6828
+        178: s_add_u32 s6, s6, 0xfffc87c0   |   s_add_u32 s6, s6, 0xfffb6680
+qwen4k-gfx1153.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 312 and 312 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc8ef0   |   s_add_u32 s14, s14, 0xfffb6e30
+        179: s_add_u32 s6, s6, 0xfffc8d44   |   s_add_u32 s6, s6, 0xfffb6c84
+    p_ple_rows: 314 and 314 lines, 2 differ
+        64: s_add_u32 s14, s14, 0xfffc8968   |   s_add_u32 s14, s14, 0xfffb6828
+        178: s_add_u32 s6, s6, 0xfffc87c0   |   s_add_u32 s6, s6, 0xfffb6680
+qwen4k-gfx1200.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 250 and 250 lines, 2 differ
+        59: s_add_co_u32 s16, s16, 0xfffc8a28   |   s_add_co_u32 s16, s16, 0xfffb6468
+        170: s_add_co_u32 s12, s12, 0xfffc8880   |   s_add_co_u32 s12, s12, 0xfffb62c0
+    p_ple_rows: 252 and 252 lines, 2 differ
+        59: s_add_co_u32 s16, s16, 0xfffc85a8   |   s_add_co_u32 s16, s16, 0xfffb5f68
+        170: s_add_co_u32 s12, s12, 0xfffc83fc   |   s_add_co_u32 s12, s12, 0xfffb5dbc
+qwen4k-gfx1201.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 250 and 250 lines, 2 differ
+        59: s_add_co_u32 s16, s16, 0xfffc8a28   |   s_add_co_u32 s16, s16, 0xfffb6468
+        170: s_add_co_u32 s12, s12, 0xfffc8880   |   s_add_co_u32 s12, s12, 0xfffb62c0
+    p_ple_rows: 252 and 252 lines, 2 differ
+        59: s_add_co_u32 s16, s16, 0xfffc85a8   |   s_add_co_u32 s16, s16, 0xfffb5f68
+        170: s_add_co_u32 s12, s12, 0xfffc83fc   |   s_add_co_u32 s12, s12, 0xfffb5dbc
+qwen4n-gfx1100.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 327 and 327 lines, 2 differ
+        60: s_add_u32 s16, s16, 0xfffc960c   |   s_add_u32 s16, s16, 0xfffb764c
+        173: s_add_u32 s10, s10, 0xfffc946c   |   s_add_u32 s10, s10, 0xfffb74ac
+    p_ple_rows: 323 and 323 lines, 2 differ
+        60: s_add_u32 s16, s16, 0xfffc908c   |   s_add_u32 s16, s16, 0xfffb704c
+        173: s_add_u32 s10, s10, 0xfffc8eec   |   s_add_u32 s10, s10, 0xfffb6eac
+qwen4n-gfx1101.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 327 and 327 lines, 2 differ
+        60: s_add_u32 s16, s16, 0xfffc970c   |   s_add_u32 s16, s16, 0xfffb774c
+        173: s_add_u32 s6, s6, 0xfffc956c   |   s_add_u32 s6, s6, 0xfffb75ac
+    p_ple_rows: 323 and 323 lines, 2 differ
+        60: s_add_u32 s16, s16, 0xfffc918c   |   s_add_u32 s16, s16, 0xfffb714c
+        173: s_add_u32 s6, s6, 0xfffc8fec   |   s_add_u32 s6, s6, 0xfffb6fac
+qwen4n-gfx1102.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 327 and 327 lines, 2 differ
+        60: s_add_u32 s16, s16, 0xfffc970c   |   s_add_u32 s16, s16, 0xfffb764c
+        173: s_add_u32 s10, s10, 0xfffc956c   |   s_add_u32 s10, s10, 0xfffb74ac
+    p_ple_rows: 323 and 323 lines, 2 differ
+        60: s_add_u32 s16, s16, 0xfffc918c   |   s_add_u32 s16, s16, 0xfffb704c
+        173: s_add_u32 s10, s10, 0xfffc8fec   |   s_add_u32 s10, s10, 0xfffb6eac
+qwen4n-gfx1103.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 327 and 327 lines, 2 differ
+        60: s_add_u32 s16, s16, 0xfffc980c   |   s_add_u32 s16, s16, 0xfffb774c
+        173: s_add_u32 s6, s6, 0xfffc966c   |   s_add_u32 s6, s6, 0xfffb75ac
+    p_ple_rows: 323 and 323 lines, 2 differ
+        60: s_add_u32 s16, s16, 0xfffc928c   |   s_add_u32 s16, s16, 0xfffb714c
+        173: s_add_u32 s6, s6, 0xfffc90ec   |   s_add_u32 s6, s6, 0xfffb6fac
+qwen4n-gfx1150.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 326 and 326 lines, 2 differ
+        61: s_add_u32 s16, s16, 0xfffc9504   |   s_add_u32 s16, s16, 0xfffb7444
+        173: s_add_u32 s6, s6, 0xfffc9368   |   s_add_u32 s6, s6, 0xfffb72a8
+    p_ple_rows: 322 and 322 lines, 2 differ
+        61: s_add_u32 s16, s16, 0xfffc8f84   |   s_add_u32 s16, s16, 0xfffb6e44
+        173: s_add_u32 s6, s6, 0xfffc8de8   |   s_add_u32 s6, s6, 0xfffb6ca8
+qwen4n-gfx1151.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 326 and 326 lines, 2 differ
+        61: s_add_u32 s16, s16, 0xfffc9504   |   s_add_u32 s16, s16, 0xfffb7544
+        173: s_add_u32 s6, s6, 0xfffc9368   |   s_add_u32 s6, s6, 0xfffb73a8
+    p_ple_rows: 322 and 322 lines, 2 differ
+        61: s_add_u32 s16, s16, 0xfffc8f84   |   s_add_u32 s16, s16, 0xfffb6f44
+        173: s_add_u32 s6, s6, 0xfffc8de8   |   s_add_u32 s6, s6, 0xfffb6da8
+qwen4n-gfx1152.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 326 and 326 lines, 2 differ
+        61: s_add_u32 s16, s16, 0xfffc9504   |   s_add_u32 s16, s16, 0xfffb7444
+        173: s_add_u32 s6, s6, 0xfffc9368   |   s_add_u32 s6, s6, 0xfffb72a8
+    p_ple_rows: 322 and 322 lines, 2 differ
+        61: s_add_u32 s16, s16, 0xfffc8f84   |   s_add_u32 s16, s16, 0xfffb6e44
+        173: s_add_u32 s6, s6, 0xfffc8de8   |   s_add_u32 s6, s6, 0xfffb6ca8
+qwen4n-gfx1153.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 326 and 326 lines, 2 differ
+        61: s_add_u32 s16, s16, 0xfffc9504   |   s_add_u32 s16, s16, 0xfffb7444
+        173: s_add_u32 s6, s6, 0xfffc9368   |   s_add_u32 s6, s6, 0xfffb72a8
+    p_ple_rows: 322 and 322 lines, 2 differ
+        61: s_add_u32 s16, s16, 0xfffc8f84   |   s_add_u32 s16, s16, 0xfffb6e44
+        173: s_add_u32 s6, s6, 0xfffc8de8   |   s_add_u32 s6, s6, 0xfffb6ca8
+qwen4n-gfx1200.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 326 and 326 lines, 2 differ
+        57: s_add_co_u32 s16, s16, 0xfffc9034   |   s_add_co_u32 s16, s16, 0xfffb6a74
+        164: s_add_co_u32 s12, s12, 0xfffc8ea4   |   s_add_co_u32 s12, s12, 0xfffb68e4
+    p_ple_rows: 322 and 322 lines, 2 differ
+        57: s_add_co_u32 s16, s16, 0xfffc8ab4   |   s_add_co_u32 s16, s16, 0xfffb6474
+        164: s_add_co_u32 s12, s12, 0xfffc8924   |   s_add_co_u32 s12, s12, 0xfffb62e4
+qwen4n-gfx1201.co             170 kernels before,  168 the same, 2 differ, 0 gone, 11 new: d_mulk_2048_t1 d_mulk_2048_t2 d_mulk_2048_t3 d_mulk_2048_t4 d_mulk_4096_t1 d_mulk_4096_t2 d_mulk_4096_t3 d_mulk_4096_t4 d_ple_ask d_ple_got p_mul_k
+    d_ple_rows: 326 and 326 lines, 2 differ
+        57: s_add_co_u32 s16, s16, 0xfffc9034   |   s_add_co_u32 s16, s16, 0xfffb6a74
+        164: s_add_co_u32 s12, s12, 0xfffc8ea4   |   s_add_co_u32 s12, s12, 0xfffb68e4
+    p_ple_rows: 322 and 322 lines, 2 differ
+        57: s_add_co_u32 s16, s16, 0xfffc8ab4   |   s_add_co_u32 s16, s16, 0xfffb6474
+        164: s_add_co_u32 s12, s12, 0xfffc8924   |   s_add_co_u32 s12, s12, 0xfffb62e4
+6790 of 6850 kernels are the same; new files: 10

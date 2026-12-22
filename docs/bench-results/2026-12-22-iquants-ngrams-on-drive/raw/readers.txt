@@ -1,0 +1,72 @@
+blk.0.attn_qkv_gate.weight         type 12 Q4_K     blocks 100..4196: 1048576 weights, rms 0.027393
+blk.0.ffn_down_exps.weight         type 21 IQ3_S    blocks 900000..904096: 1048576 weights, rms 0.027237
+blk.0.ffn_gate_exps.weight         type 16 IQ2_XXS  blocks 5..4101: 1048576 weights, rms 0.028426
+blk.0.ssm_out.weight               type 14 Q6_K     blocks 3000..7096: 1048576 weights, rms 0.024110
+blk.1.attn_qkv_gate.weight         type 23 IQ4_XS   blocks 9000..13096: 1048576 weights, rms 0.027607
+blk.1.ffn_down_exps.weight         type 16 IQ2_XXS  blocks 123456..127552: 1048576 weights, rms 0.026179
+blk.1.ffn_gate_exps.weight         type 29 IQ1_M    blocks 0..4096: 1048576 weights, rms 0.028437
+blk.1.ffn_up_exps.weight           type 29 IQ1_M    blocks 70001..74097: 1048576 weights, rms 0.028149
+blk.12.attn_qkv_gate.weight        type 13 Q5_K     blocks 50..4146: 1048576 weights, rms 0.030729
+blk.12.ffn_gate_exps.weight        type 17 IQ2_XS   blocks 400000..404096: 1048576 weights, rms 0.027945
+blk.13.ffn_up_exps.weight          type 18 IQ3_XXS  blocks 1..4097: 1048576 weights, rms 0.024414
+blk.2.ffn_down_exps.weight         type 17 IQ2_XS   blocks 31..4127: 1048576 weights, rms 0.027247
+blk.3.attn_q.weight                type 23 IQ4_XS   blocks 0..4096: 1048576 weights, rms 0.025198
+blk.3.ffn_down_exps.weight         type 22 IQ2_S    blocks 1000000..1004096: 1048576 weights, rms 0.027300
+blk.3.ffn_gate_exps.weight         type 22 IQ2_S    blocks 77..4173: 1048576 weights, rms 0.027354
+blk.40.ffn_gate_exps.weight        type 12 Q4_K     blocks 40000..44096: 1048576 weights, rms 0.029379
+blk.7.ffn_down_exps.weight         type 21 IQ3_S    blocks 1020000..1024096: 1048576 weights, rms 0.026963
+blk.7.ffn_gate_exps.weight         type 21 IQ3_S    blocks 1000..5096: 1048576 weights, rms 0.028208
+blk.8.ffn_down_exps.weight         type 18 IQ3_XXS  blocks 650000..654096: 1048576 weights, rms 0.026419
+output.weight                      type 14 Q6_K     blocks 1000000..1004096: 1048576 weights, rms 0.018048
+
+$ PYROCLAST_IQ_FILE=Dark-Frost-...-00001-of-00002.gguf cargo test --release iq::tests::real_files -- --ignored --nocapture
+running 1 test
+blk.0.attn_qkv_gate.weight           type 12, 1048576 weights from block 100: 0 differ, by 0.0e0 of the largest at most
+blk.0.ffn_down_exps.weight           type 21, 1048576 weights from block 900000: 0 differ, by 0.0e0 of the largest at most
+blk.0.ffn_gate_exps.weight           type 16, 1048576 weights from block 5: 0 differ, by 0.0e0 of the largest at most
+blk.0.ssm_out.weight                 type 14, 1048576 weights from block 3000: 0 differ, by 0.0e0 of the largest at most
+blk.1.attn_qkv_gate.weight           type 23, 1048576 weights from block 9000: 0 differ, by 0.0e0 of the largest at most
+blk.1.ffn_down_exps.weight           type 16, 1048576 weights from block 123456: 0 differ, by 0.0e0 of the largest at most
+blk.1.ffn_gate_exps.weight           type 29, 1048576 weights from block 0: 0 differ, by 0.0e0 of the largest at most
+blk.1.ffn_up_exps.weight             type 29, 1048576 weights from block 70001: 0 differ, by 0.0e0 of the largest at most
+blk.12.attn_qkv_gate.weight          type 13, 1048576 weights from block 50: 0 differ, by 0.0e0 of the largest at most
+blk.12.ffn_gate_exps.weight          type 17, 1048576 weights from block 400000: 0 differ, by 0.0e0 of the largest at most
+blk.13.ffn_up_exps.weight            type 18, 1048576 weights from block 1: 0 differ, by 0.0e0 of the largest at most
+blk.2.ffn_down_exps.weight           type 17, 1048576 weights from block 31: 0 differ, by 0.0e0 of the largest at most
+blk.3.attn_q.weight                  type 23, 1048576 weights from block 0: 0 differ, by 0.0e0 of the largest at most
+blk.3.ffn_down_exps.weight           type 22, 1048576 weights from block 1000000: 0 differ, by 0.0e0 of the largest at most
+blk.3.ffn_gate_exps.weight           type 22, 1048576 weights from block 77: 0 differ, by 0.0e0 of the largest at most
+blk.40.ffn_gate_exps.weight          type 12, 1048576 weights from block 40000: 0 differ, by 0.0e0 of the largest at most
+blk.7.ffn_down_exps.weight           type 21, 1048576 weights from block 1020000: 0 differ, by 0.0e0 of the largest at most
+blk.7.ffn_gate_exps.weight           type 21, 1048576 weights from block 1000: 0 differ, by 0.0e0 of the largest at most
+blk.8.ffn_down_exps.weight           type 18, 1048576 weights from block 650000: 0 differ, by 0.0e0 of the largest at most
+output.weight                        type 14, 1048576 weights from block 1000000: 0 differ, by 0.0e0 of the largest at most
+types seen: {12, 13, 14, 16, 17, 18, 21, 22, 23, 29}
+test qwen4::iq::tests::real_files ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.22s
+
+$ PYROCLAST_GRAMS_FILE=Dark-Frost-35B-ngram-BF16.gguf cargo test --release grams::tests::real_table -- --ignored --nocapture
+running 1 test
+rows 159995392..160003584: 1048576 values, 0 differ from gguf-py
+rows 80000000..80008192: 1048576 values, 0 differ from gguf-py
+rows 0..8192: 1048576 values, 0 differ from gguf-py
+262144 rows (a chunk of 16384 tokens) in 417 ms: 628418 rows per second with 128 threads
+65536 rows after 4 s of rest: 248020 rows per second
+65536 rows after 4 s of rest, a row every second in between: 614254 rows per second
+the 16 rows of a token every 10 ms: 847 us on average, 2899 at worst
+the 16 rows of a token every 10 ms, a row every 0.5 ms in between: 209 us on average, 375 at worst
+test qwen4::grams::tests::real_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 13.74s
+
+$ PYROCLAST_GRAMS_FILE=Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf cargo test --release grams::tests::real_table -- --ignored --nocapture
+running 1 test
+rows 159995392..160003584: 1048576 values, 0 differ from gguf-py
+rows 80000000..80008192: 1048576 values, 0 differ from gguf-py
+rows 0..8192: 1048576 values, 0 differ from gguf-py
+262144 rows (a chunk of 16384 tokens) in 398 ms: 658189 rows per second with 128 threads
+65536 rows after 4 s of rest: 426787 rows per second
+65536 rows after 4 s of rest, a row every second in between: 645460 rows per second
+the 16 rows of a token every 10 ms: 814 us on average, 3168 at worst
+the 16 rows of a token every 10 ms, a row every 0.5 ms in between: 199 us on average, 301 at worst
+test qwen4::grams::tests::real_table ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 13.39s

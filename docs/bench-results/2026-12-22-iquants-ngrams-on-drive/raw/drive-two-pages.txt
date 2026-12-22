@@ -1,0 +1,12 @@
+$ drive-two-pages Dark-Frost-35B-ngram-BF16.gguf
+one thread, reads of  4096 bytes:   78.0 us each
+one thread, reads of  8192 bytes:  102.9 us each
+one thread, reads of 12288 bytes:   90.9 us each
+rows across pages by one read of two pages   64 threads:  309943 rows/s
+rows across pages by one read of two pages  128 threads:  329319 rows/s
+rows across pages by two reads of a page     64 threads:  478222 rows/s
+rows across pages by two reads of a page    128 threads:  629676 rows/s
+rows across pages by one read of two pages   64 threads:  309877 rows/s
+rows across pages by one read of two pages  128 threads:  329918 rows/s
+rows across pages by two reads of a page     64 threads:  479726 rows/s
+rows across pages by two reads of a page    128 threads:  630476 rows/s

@@ -1,0 +1,14 @@
+$ pyroclast bench --model Dark-Frost-35B-NVFP4-Q8dense.gguf --ngrams ram
+Pyroclast 0.2.0 on AMD Radeon RX 7900 XTX (gfx1100, RDNA 3, 24 GiB), processor with 16 cores, AVX-512 | other programs hold 0.1 GiB of VRAM, reserving 4.00
+  page-locked 19.6 GiB of RAM in 3.5 s
+  weights loaded after 9.7 s (2.78 GiB in VRAM)
+  page-locked 3.5 GiB of RAM in 0.9 s
+  RAM is short: 8512 experts stay in VRAM only, the other 1984 take 3.5 GiB of RAM
+  ready after 18.4 s: 9877 of 10240 experts in VRAM, context up to 69632, prompts in chunks of 4096, 68 us per expert over PCIe
+round 1: read 4096 tokens in 0.672 s = 6098 tok/s  (waiting 0.45, planning 0.01, CPU 0.19, end 0.00 s)
+         wrote 256 tokens: 328.4 tok/s, 99.5% of experts in VRAM, 1.6 cold per token, CPU 0.05 ms per token, 39 swaps, 3.75 tokens per pass (188 of 190 guesses right)
+round 2: read 4096 tokens in 0.656 s = 6247 tok/s  (waiting 0.57, planning 0.00, CPU 0.07, end 0.00 s)
+         wrote 256 tokens: 337.0 tok/s, 99.6% of experts in VRAM, 1.2 cold per token, CPU 0.04 ms per token, 13 swaps, 3.64 tokens per pass (186 of 198 guesses right)
+round 3: read 4096 tokens in 0.655 s = 6250 tok/s  (waiting 0.57, planning 0.00, CPU 0.06, end 0.01 s)
+         wrote 256 tokens: 280.2 tok/s, 99.7% of experts in VRAM, 0.9 cold per token, CPU 0.03 ms per token, 5 swaps, 3.07 tokens per pass (173 of 225 guesses right)
+

@@ -1,0 +1,5 @@
+Rows of the n-gram table that a text needs (16 per token; the same row is read once per chunk):
+the 4k prompt of tools/bench.py:  5532 tokens: 88512 rows, 4960 of them different (6%)
+the 16k prompt of tools/bench.py: 22177 tokens: 354832 rows, 10656 of them different (3%)
+src/engine.rs, 4,096 tokens:      4096 tokens: 65536 rows, 42101 of them different (64%)
+src/engine.rs, 6,000 tokens:      6000 tokens: 96000 rows, 61460 of them different (64%)

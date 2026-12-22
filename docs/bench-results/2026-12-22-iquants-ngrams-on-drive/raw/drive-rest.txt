@@ -1,0 +1,44 @@
+$ drive-rest Dark-Frost-35B-ngram-BF16.gguf
+    to begin with:  622988 rows/s
+    to begin with:  623431 rows/s
+    to begin with:  625127 rows/s
+    to begin with:  618253 rows/s
+after 0.5 s of rest:
+    first 65536 rows :  597581 rows/s
+    next 65536 rows  :  614752 rows/s
+after 1 s of rest:
+    first 65536 rows :  606571 rows/s
+    next 65536 rows  :  621142 rows/s
+after 2 s of rest:
+    first 65536 rows :  605992 rows/s
+    next 65536 rows  :  615857 rows/s
+after 3 s of rest:
+    first 65536 rows :  251982 rows/s
+    next 65536 rows  :  620071 rows/s
+after 4 s of rest:
+    first 65536 rows :  251698 rows/s
+    next 65536 rows  :  613746 rows/s
+after 6 s of rest:
+    first 65536 rows :  252239 rows/s
+    next 65536 rows  :  617201 rows/s
+after 10 s of rest:
+    first 65536 rows :  253015 rows/s
+    next 65536 rows  :  615271 rows/s
+after 10 s with a read every 1000 ms (10 reads):
+    first 65536 rows :  614090 rows/s
+    next 65536 rows  :  610928 rows/s
+after 10 s with a read every 50 ms (198 reads):
+    first 65536 rows :  625459 rows/s
+    next 65536 rows  :  620805 rows/s
+after 10 s with a read every 2000 ms (5 reads):
+    first 65536 rows :  620885 rows/s
+    next 65536 rows  :  618510 rows/s
+after 10 s with a read every 50 ms (198 reads):
+    first 65536 rows :  427768 rows/s
+    next 65536 rows  :  623098 rows/s
+after 10 s with a read every 1000 ms (10 reads):
+    first 65536 rows :  621810 rows/s
+    next 65536 rows  :  614472 rows/s
+after 10 s with a read every 2000 ms (5 reads):
+    first 65536 rows :  613643 rows/s
+    next 65536 rows  :  618540 rows/s

@@ -1,0 +1,25 @@
+Pyroclast at http://127.0.0.1:8083: 10240 of 10240 experts in VRAM, context 524,288
+warmup                     completed    0.10 s, 410 tok/s read, 111 tok/s wrote
+performance-short-r1       truncated    2.19 s, 604 tok/s read, 245 tok/s wrote
+performance-prompt-4k-r1   truncated    3.20 s, 6232 tok/s read, 222 tok/s wrote
+performance-prompt-16k-r1  truncated    5.93 s, 6065 tok/s read, 226 tok/s wrote
+performance-short-r2       truncated    2.36 s, 191 tok/s read, 248 tok/s wrote
+performance-prompt-4k-r2   truncated    3.24 s, 6210 tok/s read, 219 tok/s wrote
+performance-prompt-16k-r2  completed    5.86 s, 6048 tok/s read, 213 tok/s wrote
+performance-short-r3       truncated    2.21 s, 183 tok/s read, 269 tok/s wrote
+performance-prompt-4k-r3   truncated    3.20 s, 6194 tok/s read, 224 tok/s wrote
+performance-prompt-16k-r3  truncated    6.00 s, 6045 tok/s read, 221 tok/s wrote
+sanity-I1                  completed    0.35 s, 162 tok/s read, 287 tok/s wrote | FAIL: answer is not one JSON value: Expecting value: line 1 column 1 (char 0)
+sanity-I2                  completed    0.16 s, 619 tok/s read, 270 tok/s wrote | FAIL: answer is not one JSON value: Expecting value: line 1 column 1 (char 0)
+sanity-I3                  completed    0.13 s, 565 tok/s read, 411 tok/s wrote | PASS
+sanity-I4                  completed    0.09 s, 468 tok/s read, 111 tok/s wrote | PASS
+sanity-R1                  completed    0.93 s, 6239 tok/s read, 182 tok/s wrote | PASS
+sanity-R2                  completed    1.03 s, 5645 tok/s read, 197 tok/s wrote | PASS
+sanity-R3                  completed    3.72 s, 6033 tok/s read, 210 tok/s wrote | PASS
+sanity-R4                  completed    3.91 s, 5824 tok/s read, 252 tok/s wrote | PASS
+sanity-T1                  completed    0.44 s, 550 tok/s read, 316 tok/s wrote | PASS
+sanity-T2                  completed    0.28 s, 1672 tok/s read, 267 tok/s wrote | PASS
+sanity-T3                  completed    0.29 s, 1748 tok/s read, 322 tok/s wrote | PASS
+sanity-T4                  completed    0.25 s, 1652 tok/s read, 295 tok/s wrote | FAIL: expected exactly 1 tool call, got 0
+
+wrote /tmp/pyro-scr/res/standard-gsq-ssd/2026-12-22-pyroclast-xtx-152521  (sanity 9/12)

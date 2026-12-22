@@ -1,0 +1,31 @@
+$ pyroclast bench --rounds 5, reading only, three starts with the Dark-Frost file and two with the GSQ-RCO file and --ngrams ssd
+Dark-Frost, start 1
+round 1: read 4096 tokens in 0.720 s = 5685 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 2: read 4096 tokens in 0.724 s = 5661 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 3: read 4096 tokens in 0.709 s = 5773 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 4: read 4096 tokens in 0.722 s = 5676 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 5: read 4096 tokens in 0.718 s = 5707 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+Dark-Frost, start 2
+round 1: read 4096 tokens in 0.720 s = 5690 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 2: read 4096 tokens in 0.725 s = 5650 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 3: read 4096 tokens in 0.711 s = 5763 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 4: read 4096 tokens in 0.721 s = 5685 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 5: read 4096 tokens in 0.717 s = 5715 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+Dark-Frost, start 3
+round 1: read 4096 tokens in 0.721 s = 5677 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 2: read 4096 tokens in 0.725 s = 5649 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 3: read 4096 tokens in 0.710 s = 5766 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 4: read 4096 tokens in 0.721 s = 5682 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 5: read 4096 tokens in 0.718 s = 5707 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+GSQ --ngrams ssd, start 1
+round 1: read 4096 tokens in 0.718 s = 5708 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 2: read 4096 tokens in 0.719 s = 5696 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 3: read 4096 tokens in 0.707 s = 5793 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 4: read 4096 tokens in 0.719 s = 5694 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 5: read 4096 tokens in 0.715 s = 5730 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+GSQ --ngrams ssd, start 2
+round 1: read 4096 tokens in 0.719 s = 5699 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 2: read 4096 tokens in 0.721 s = 5682 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 3: read 4096 tokens in 0.706 s = 5800 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 4: read 4096 tokens in 0.718 s = 5704 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
+round 5: read 4096 tokens in 0.713 s = 5743 tok/s  (waiting 0.64, planning 0.00, CPU 0.00, end 0.01 s)
