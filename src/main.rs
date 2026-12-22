@@ -487,6 +487,7 @@ fn main() {
         Some("choose-test") => { hip::init(gpu_wanted(&a)?)?; qwen4::engine::choose_test() }
         Some("kq-test") => { hip::init(gpu_wanted(&a)?)?; qwen4::engine::kq_test() }
         Some("nv-test") => { hip::init(gpu_wanted(&a)?)?; qwen4::engine::nv_test() }
+        Some("iq-test") => { hip::init(gpu_wanted(&a)?)?; qwen4::engine::iq_test() }
         Some("gdn-test") => { hip::init(gpu_wanted(&a)?)?; qwen4::engine::gdn_test(a.pos.get(1).and_then(|n| n.parse().ok()).unwrap_or(37)) }
         Some("tokens") => {
             let tk = tok::Tokenizer::load(&gguf::Gguf::open(&model_dir(&a)?)?)?;
