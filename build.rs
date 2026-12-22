@@ -41,7 +41,7 @@ fn main() {
     };
     if let Some(c) = chips.iter().find(|c| !CHIPS.contains(&c.as_str())) { panic!("PYROCLAST_CHIPS: {c} is not one of {}", CHIPS.join(", ")); }
     // the long ones first, so that the short ones fill the gaps
-    let jobs: Vec<(&str, &String)> = ["nemochonk", "qwen4", "qwen4k", "qwen4n", "qwen4i", "probe"].iter().flat_map(|n| chips.iter().map(move |c| (*n, c))).collect();
+    let jobs: Vec<(&str, &String)> = ["nemochonk", "qwen4", "qwen4k", "qwen4n", "qwen4i", "muse", "probe"].iter().flat_map(|n| chips.iter().map(move |c| (*n, c))).collect();
     let next = AtomicUsize::new(0);
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(jobs.len());
     std::thread::scope(|s| for _ in 0..threads {
@@ -65,6 +65,6 @@ fn main() {
             if !st.success() { panic!("kernel compile failed: {} for {chip}", src.display()); }
         });
     });
-    let list: String = chips.iter().map(|c| format!("    (\"{c}\", include_bytes!(\"nemochonk-{c}.co\"), include_bytes!(\"qwen4-{c}.co\"), include_bytes!(\"probe-{c}.co\"), include_bytes!(\"qwen4k-{c}.co\"), include_bytes!(\"qwen4n-{c}.co\"), include_bytes!(\"qwen4i-{c}.co\")),\n")).collect();
+    let list: String = chips.iter().map(|c| format!("    (\"{c}\", include_bytes!(\"nemochonk-{c}.co\"), include_bytes!(\"qwen4-{c}.co\"), include_bytes!(\"probe-{c}.co\"), include_bytes!(\"qwen4k-{c}.co\"), include_bytes!(\"muse-{c}.co\"), include_bytes!(\"qwen4n-{c}.co\"), include_bytes!(\"qwen4i-{c}.co\")),\n")).collect();
     std::fs::write(out.join("codes.rs"), format!("&[\n{list}]\n")).unwrap();
 }

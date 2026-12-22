@@ -1,9 +1,23 @@
 # Changelog
 
-Speeds are from an RX 7900 XTX with a Ryzen 9 9950X3D. All numbers: [Versions](README.md#versions).
+Speeds are from an RX 7900 XTX with a Ryzen 9 9950X3D. All numbers: [from version to version](docs/benchmarks/versions.md).
 
 ## Unreleased
 
+- New model: Muse Glimmer 1.5 30B (Q4_K_M), with its DFlash2 draft model, tools, JSON, thinking and pictures. It needs a card with 24 GB. Start it with
+  `--model muse`. [Benchmarks](docs/benchmarks/muse.md).
+- NemoChonk could read prompts wrongly when built with another compiler than ROCm 10.2's, such as LLVM 21: in the last, incomplete group of 16 earlier
+  tokens. `tiles-test` finds it. Builds with ROCm 10.2 were not affected. By tuukka-miettinen (#15).
+- Linux: HIP events are no longer recorded again while they are pending (#19), and `PYROCLAST_HUGEPAGES=1` asks for large memory pages, which shortens the
+  start (#18). Runs with NemoChonk and Qwen4 on a Ryzen 7 5700X (#16). By tuukka-miettinen.
+- `--prefill-cpu-cost` and `--prefill-cpu-cost-1k` shift work from the processor to the graphics card while prompts are read, for PCs with a slower processor.
+  By tuukka-miettinen (#20).
+- `--bind` opens the server to the network, if you want that. `/status` and `/metrics` for dashboards. By kpolo528491 (#21).
+- `--tailscale on` finds the name under which `tailscale serve` passes requests on. By tuukka-miettinen (#17).
+- NemoChonk without thoughts (`reasoning_effort: none`) no longer reads thousands of tokens again for a follow-up question, only the last answer and the
+  question: 0.13 to 0.23 s to the first token instead of 0.4 to 2.7 s. What the model reads is the same as before.
+- New page: [how exactly Pyroclast, Avalon and Strata calculate](docs/QUALITY.md), measured with Qwen4 against a full-precision reference.
+- The start page is much shorter. The details have pages of their own in `docs`.
 - Qwen4 writes 3 to 5% faster, in 4 and in 8 bits: the gates of its mixers read their weights first and are split into smaller pieces. The text stays
   the same.
 - NemoChonk writes up to 1% faster: the routed experts start while the block's attention or recurrence is still at work. The text stays the same.
@@ -17,10 +31,10 @@ Speeds are from an RX 7900 XTX with a Ryzen 9 9950X3D. All numbers: [Versions](R
   by Tony Dwire (#6).
 - Qwen4 files with NVFP4 experts, as they are made for the Ember engine (experts in NVFP4, the word table for the layers in FP8, everything else in
   Q8_0), are loaded: `--model` takes the file. With 32 GB of RAM most of their experts live in graphics memory alone. Tried with one finetune on
-  one Linux PC with an RX 7900 XTX, not on Windows: [numbers](docs/bench-results/2026-12-22-nvfp4-kv-on-main/README.md). `nv-test` checks their kernels.
+  one Linux PC with an RX 7900 XTX, not on Windows: [numbers](docs/bench-results/2026-12-22-nvfp4-kv-on-main/README.md). `nv-test` checks their kernels. By D4rkTT (#22).
 - Qwen4: `--kv int8`, `--kv nvfp4` and `--kv q4_0` keep the context's keys and values in 8 or 4 bits instead of 16, so 1.7 or 2.6 times as many
   tokens fit on the card. This is not exact, and the first setting that gives up precision: only when asked for, and said at the start. With
-  `int8` prompts are read as fast as before, in 4 bits 2 to 7% slower. `kv-test` and `attn-test --kv` check the kernels.
+  `int8` prompts are read as fast as before, in 4 bits 2 to 7% slower. `kv-test` and `attn-test --kv` check the kernels. By D4rkTT (#22).
 - Qwen4 GSQ-RCO files are loaded: `--model` takes the first part of the file. Their experts are i-quants of 2 to 3 bits (IQ1_M, IQ2_XXS, IQ2_XS,
   IQ2_S, IQ3_XXS, IQ3_S, another in every block), their large projections Q4_K, Q5_K, Q6_K or IQ4_XS, their words bf16. Nothing is rounded but the
   experts of the draft head inside the file, whose guesses are all checked. All experts fit into 24 GB of graphics memory. Tried with two such

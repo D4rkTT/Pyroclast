@@ -173,3 +173,27 @@ starts with the table on the drive gave the same logits to the last bit, and RAM
   Windows target for that version only), never run. There every thread that reads rows has a file handle of its own, opened with
   `FILE_FLAG_NO_BUFFERING`.
 - Not tried: `--ngrams ssd` with the 8-bit and 4-bit Qwen4 files, a table on a slower drive, `PYROCLAST_SUMS=1` with these files.
+
+## After the merge with main
+
+`main` had gained a third model (Muse Glimmer) with kernels of its own in the meantime. The checks were repeated on the merged code,
+on the same PC with the same settings:
+
+- `cargo test --release`: 74 pass, 5 are skipped: [raw](raw/merged/unit-tests.txt).
+- `iq-test`, `ngram-test` and `kv-test` pass: [raw](raw/merged/kernel-tests.txt).
+- The GSQ-RCO file: the logits of the last 100 of the same 6,000 tokens (`raw/ids6000.txt`, `--chunk 2048`) are the same bytes with
+  the table in RAM and on the drive, and the same as before the merge, decode and prompt: [raw](raw/merged/logits-md5.txt).
+- `check` with the Dark-Frost file and with the file with NVFP4 experts: 2, 3 and 4 tokens per pass are identical to the last bit.
+  Its text is made of source files, which the merge changed, so its seven positions hold other words than above: decode against
+  prompt has a mean KL of at most 0.022 with the Dark-Frost file and at most 0.010 with NVFP4 experts, both at position 3000 (with
+  each file the same most likely token 12 of 12 times, 11 of 12 at one position): [Dark-Frost](raw/merged/check-dark.txt),
+  [NVFP4](raw/merged/check-nvfp4.txt). With the text from before the merge (`--text`, the five files of `SAMPLE` in `src/main.rs`
+  as they were in commit 414379b, one after another) the merged code gives the numbers from before the merge at all seven positions:
+  [raw](raw/merged/check-dark-old-text.txt).
+- `same --at 5000`: 200 of 200 tokens identical with and without guessing at all three temperatures, with the Dark-Frost file and
+  with the GSQ-RCO file and its table on the drive: [Dark-Frost](raw/merged/same-dark.txt), [GSQ-RCO](raw/merged/same-gsq-ssd.txt).
+- The file with NVFP4 experts, `bench --ngrams ssd`: 4,096 tokens read in 0.69 to 0.71 s: [raw](raw/merged/bench-nvfp4-ssd.txt).
+- `tools/server_test.py` with the Dark-Frost file: 40 of 40: [raw](raw/merged/server-test-dark.txt).
+- The code of the other files, against `main` (99836cd) for all ten chips: of the 7,420 kernels that were there (now with Muse
+  Glimmer's) 7,360 disassemble to the same instructions. The other 60 are `d_ple_rows` and `p_ple_rows` as above, two lines each.
+  None is gone: [raw](raw/merged/kernels-main-and-merged.txt).
