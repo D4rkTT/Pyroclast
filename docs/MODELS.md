@@ -112,6 +112,25 @@ The 8-bit file:
 In the 4-bit file the experts have 4 to 6 bits, the word table for the layers 4 and the output layer 6; its draft head is inside. On 1,000 positions
 of ordinary text the two files agree on the most likely next token 956 times.
 
+### A word table from another file
+
+Qwen4 has a large word table for its layers (`per_layer_token_embd.weight`). Some model files come without it. `--ple` names the file that has it, and also replaces
+the table of a complete model:
+
+```powershell
+target\release\pyroclast.exe serve --model qwen4-4bit --ple path\to\table.gguf
+```
+
+| Format of the table | Size | Works with |
+| --- | ---: | --- |
+| IQ4_NL | 10.7 GiB | 4-bit files |
+| FP8 | 19.1 GiB | NVFP4 files |
+| Q8_0 | 20.3 GiB | all |
+| BF16 | 38.1 GiB | all |
+
+The second half of the 8-bit download is such a file. The table needs that much RAM, or none with `--table disk`: then it stays on the SSD. Any file name works.
+In a model folder, a file with nothing but the table is passed over, unless it is a numbered part of the model.
+
 ### Qwen4 files with NVFP4 experts
 
 Files packed for the Ember engine also load: the experts in NVFP4 (4.5 bits), the word table for the layers in FP8, everything else in Q8_0.
@@ -150,9 +169,9 @@ A picture reader (`mmproj-*.gguf`) beside the file is found by itself.
   as well (13.9 GiB) once the word table is not there.
 - **Nothing is rounded** except the experts of the draft head, which have 4 bits in the file and get about 3.6 here. Its guesses are all checked, so this
   can cost speed and never changes the text: on the text of `bench` about 4 of 5 guesses were right.
-- **The word table for the layers** has 4 bits in one of the files (10.7 GiB) and is loaded into RAM, or stays on the drive with `--ngrams ssd`. In the
-  other it has 16 bits (38.1 GiB, more than the PC's RAM) and is always read from the drive. Both ways give the same answers to the last bit.
-- **Speed** with the table on an NVMe drive: a prompt of 40,000 tokens is read at 5,900 to 6,000 tokens per second (6,100 with the table in RAM), one of
+- **The word table for the layers** has 4 bits in one of the files (10.7 GiB) and 16 bits in the other (38.1 GiB, more than the PC's RAM). It stays
+  on the drive when RAM is short (`--table`), or with `--ngrams ssd`, which was a little faster here. All ways give the same answers to the last bit.
+- **Speed** with `--ngrams ssd` and the table on an NVMe drive: a prompt of 40,000 tokens is read at 5,900 to 6,000 tokens per second (6,100 with the table in RAM), one of
   4,096 tokens at about 5,700 (6,100), because the first piece of a prompt waits for its rows. Writing is as fast as with the table in RAM: 136 tokens
   per second without guesses, 190 to 290 with them on text that is easy to guess.
 

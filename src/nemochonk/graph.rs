@@ -24,6 +24,7 @@ const KV_BLOCK: usize = 8 * KV_POS * 1280;
 /// Bytes of a block of 4096 positions of context. Keys and values at 4 bits are Qwen4's alone.
 fn kv_block(kv: Kv) -> Result<usize, String> { if kv == Kv::F16 { Ok(KV_BLOCK) } else { Err(format!("--kv {}: NemoChonk keeps its keys and values as f16 only", kv.name())) } }
 const TOPN: usize = 2048;
+const SHARES: bool = false; // no kernels for it
 const VT: usize = 8; // most tokens in one decode pass: one real token and the guesses
 const DRAFTS: usize = 3; // guesses in a row from the draft head; text that was seen before may fill the whole pass
 const RING: usize = 9; // recurrent states: one before and one after every token of a pass; kernels know this number too
@@ -325,6 +326,18 @@ impl Scratch {
     fn size(self, c: usize) -> usize { let mut at = 0usize; self.sized(&mut |n| { at += n.next_multiple_of(4096); 0 }, c, 0); at }
 }
 
+/// NemoChonk has no table that could stay on the SSD (see qwen4/graph.rs).
+#[derive(Default)]
+struct Near;
+impl Near { fn new(_: &Model, _: usize) -> Near { Near } }
+impl Engine {
+    fn share_test(&self) -> Result<String, String> { Err("this model has no kernels that read experts from RAM".into()) }
+    fn step_by_step(&self) -> bool { false }
+    fn soon(&mut self, _: &[u32]) {}
+    fn now(&mut self, _: &[u32]) {}
+    fn near_over(&mut self) {}
+    fn near_next(&mut self, _: &[u32]) {}
+}
 impl Engine {
     fn expert_args(&self, _layer: usize, b: &Batch) -> ExpertA { let sc = &self.sc; ExpertA { groups: sc.groups + (b.g0 * 16) as Ptr, tasks: sc.tasks + (b.t0 * 4) as Ptr, lat: sc.lat, inter: sc.inter, part: sc.part } }
     /// How the experts of a prompt chunk of `t` tokens run: tokens per group, threads per group, the two kernels.

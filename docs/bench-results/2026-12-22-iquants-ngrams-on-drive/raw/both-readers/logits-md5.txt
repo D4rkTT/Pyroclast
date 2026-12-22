@@ -1,0 +1,7 @@
+$ pyroclast logits --ids ids6000.txt --from 5900 --out m1|m2|m3 --model Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --table ram | --table disk | --ngrams ssd --chunk 2048; md5sum *.decode *.prefill
+22c6384172653f3846f4121a20a34f09  m1.decode
+22c6384172653f3846f4121a20a34f09  m2.decode
+22c6384172653f3846f4121a20a34f09  m3.decode
+acb6ed81ad929da21434508de0edf43b  m1.prefill
+acb6ed81ad929da21434508de0edf43b  m2.prefill
+acb6ed81ad929da21434508de0edf43b  m3.prefill

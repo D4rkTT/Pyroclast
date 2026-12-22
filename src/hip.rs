@@ -44,6 +44,7 @@ hip_api! {
     hipSetDevice: fn(i32);
     hipGetDeviceCount: fn(*mut i32);
     hipGetDevicePropertiesR0600: fn(*mut c_void, i32);
+    hipDeviceGetPCIBusId: fn(*mut c_char, i32, i32);
     hipMemGetInfo: fn(*mut usize, *mut usize);
     hipMalloc: fn(*mut H, usize);
     hipFree: fn(H);
@@ -113,10 +114,16 @@ fn hip_library_in(dir: &Path) -> Option<PathBuf> {
 type Code = (&'static str, &'static [u8], &'static [u8], &'static [u8], &'static [u8], &'static [u8], &'static [u8], &'static [u8]);
 static CODES: &[Code] = include!(concat!(env!("OUT_DIR"), "/codes.rs"));
 
-pub struct Gpu { index: i32, pub name: String, pub chip: String, pub total: usize, pub integrated: bool, pub luid: u64 }
+pub struct Gpu { index: i32, pub name: String, pub chip: String, pub total: usize, pub integrated: bool, pub luid: u64, pub pci: String }
 static GPU: OnceLock<Gpu> = OnceLock::new();
 /// The graphics card in use.
 pub fn gpu() -> &'static Gpu { GPU.get().expect("hip::init was not called") }
+/// The card's PCI address, such as "0000:07:00.0"; empty if the runtime does not say.
+fn pci_of(index: i32) -> String {
+    let mut s = [0u8; 32];
+    if unsafe { (api().hipDeviceGetPCIBusId)(s.as_mut_ptr() as *mut c_char, s.len() as i32, index) } != 0 { return String::new(); }
+    String::from_utf8_lossy(&s).trim_end_matches('\0').to_ascii_lowercase()
+}
 impl Gpu {
     fn all() -> Vec<Gpu> {
         let mut n = 0;
@@ -128,13 +135,15 @@ impl Gpu {
             let b = unsafe { std::slice::from_raw_parts(p.as_ptr() as *const u8, 4096) };
             let text = |at: usize| b[at..at + 256].iter().take_while(|&&c| c != 0).map(|&c| c as char).collect::<String>();
             let chip = text(1160).split(':').next().unwrap().to_string(); // without ":xnack-" and the like
-            Some(Gpu { index, name: text(0), chip, total: p[36] as usize, integrated: b[396..400] != [0; 4], luid: p[34] })
+            Some(Gpu { index, name: text(0), chip, total: p[36] as usize, integrated: b[396..400] != [0; 4], luid: p[34], pci: pci_of(index) })
         }).collect()
     }
     fn codes(&self) -> Option<&'static Code> { CODES.iter().find(|c| c.0 == self.chip) }
     /// Whether the matrix units are of the RDNA 4 kind (or, in the test build, act like it).
     pub fn rdna4(&self) -> bool { cfg!(feature = "as-rdna4") || self.chip.starts_with("gfx12") }
-    pub fn family(&self) -> &'static str { if self.chip.starts_with("gfx12") { "RDNA 4" } else if self.chip.starts_with("gfx115") { "RDNA 3.5" } else { "RDNA 3" } }
+    /// Whether there are no matrix units (or, in the test build, as if).
+    pub fn rdna2(&self) -> bool { cfg!(feature = "as-rdna2") || self.chip.starts_with("gfx103") }
+    pub fn family(&self) -> &'static str { if self.chip.starts_with("gfx12") { "RDNA 4" } else if self.chip.starts_with("gfx103") { "RDNA 2" } else if self.chip.starts_with("gfx115") { "RDNA 3.5" } else { "RDNA 3" } }
     pub fn nemochonk(&self) -> &'static [u8] { self.codes().unwrap().1 }
     pub fn qwen4(&self) -> &'static [u8] { self.codes().unwrap().2 }
     pub fn qwen4k(&self) -> &'static [u8] { self.codes().unwrap().4 }
@@ -147,7 +156,7 @@ impl Gpu {
 fn choose(want: Option<usize>, all: Vec<Gpu>) -> Result<Gpu, String> {
     let list = all.iter().map(|g| format!("\n  --gpu {}  {} ({}, {:.0} GiB){}", g.index, g.name, g.chip, g.total as f64 / (1u64 << 30) as f64, if g.codes().is_some() { "" } else { "  not supported" })).collect::<String>();
     let chips = CODES.iter().map(|c| c.0).collect::<Vec<_>>().join(", ");
-    let none = || format!("no supported graphics card. This program has GPU code for {chips} (RDNA 3 and RDNA 4). Found:{}", if list.is_empty() { " no AMD card at all" } else { &list });
+    let none = || format!("no supported graphics card. This program has GPU code for {chips} (RDNA 2, 3 and 4). Found:{}", if list.is_empty() { " no AMD card at all" } else { &list });
     match want {
         Some(n) => {
             let g = all.into_iter().find(|g| g.index as usize == n).ok_or_else(|| format!("--gpu {n}: there is no such card. Found:{list}"))?;
@@ -222,6 +231,12 @@ pub fn host_free(p: *mut u8) { ck(unsafe { (api().hipHostFree)(p as H) }, "hipHo
 pub fn host_register(p: *mut u8, n: usize) -> Result<Ptr, String> {
     try_ck(unsafe { (api().hipHostRegister)(p as H, n, 2) }, "hipHostRegister")?; // 2 = mapped
     let mut d = null_mut();
+    try_ck(unsafe { (api().hipHostGetDevicePointer)(&mut d, p as H, 0) }, "hipHostGetDevicePointer")?;
+    Ok(d as Ptr)
+}
+/// The address under which the GPU sees page-locked RAM.
+pub fn device_ptr(p: *const u8) -> Result<Ptr, String> {
+    let mut d: H = std::ptr::null_mut();
     try_ck(unsafe { (api().hipHostGetDevicePointer)(&mut d, p as H, 0) }, "hipHostGetDevicePointer")?;
     Ok(d as Ptr)
 }
@@ -352,7 +367,7 @@ impl Module {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn g(index: i32, chip: &str, gib: usize, integrated: bool) -> Gpu { Gpu { index, name: format!("card {index}"), chip: chip.into(), total: gib << 30, integrated, luid: 0 } }
+    fn g(index: i32, chip: &str, gib: usize, integrated: bool) -> Gpu { Gpu { index, name: format!("card {index}"), chip: chip.into(), total: gib << 30, integrated, luid: 0, pci: String::new() } }
     #[test] fn picks_the_right_card() {
         let pick = |want, all| choose(want, all).map(|g| g.index);
         assert_eq!(pick(None, vec![g(0, "gfx1100", 24, false)]), Ok(0));
@@ -361,7 +376,10 @@ mod tests {
         assert_eq!(pick(None, vec![g(0, "gfx1100", 24, false), g(1, "gfx1101", 24, false)]), Ok(0)); // equal: the first one
         assert_eq!(pick(Some(1), vec![g(0, "gfx1100", 24, false), g(1, "gfx1101", 16, false)]), Ok(1));
         assert!(pick(Some(5), vec![g(0, "gfx1100", 24, false)]).unwrap_err().contains("no such card"));
-        assert!(pick(None, vec![g(0, "gfx1030", 16, false)]).unwrap_err().contains("not supported"));
+        assert_eq!(pick(None, vec![g(0, "gfx1036", 48, true), g(1, "gfx1030", 16, false)]), Ok(1));
+        assert_eq!(pick(None, vec![g(0, "gfx1030", 16, false), g(1, "gfx1100", 24, false)]), Ok(1));
+        assert!(pick(None, vec![g(0, "gfx1036", 48, true)]).unwrap_err().contains("not supported")); // never the small one by accident
+        assert!(pick(None, vec![g(0, "gfx1012", 8, false)]).unwrap_err().contains("not supported"));
         assert!(pick(None, vec![]).unwrap_err().contains("no AMD card"));
     }
 }

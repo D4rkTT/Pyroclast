@@ -197,3 +197,39 @@ on the same PC with the same settings:
 - The code of the other files, against `main` (99836cd) for all ten chips: of the 7,420 kernels that were there (now with Muse
   Glimmer's) 7,360 disassemble to the same instructions. The other 60 are `d_ple_rows` and `p_ple_rows` as above, two lines each.
   None is gone: [raw](raw/merged/kernels-main-and-merged.txt).
+
+## Both ways to leave the table on the drive
+
+After this work, `main` got a way of its own to leave the table on the SSD (`--table disk`, `src/rows.rs`), tables in bf16 and Q8_0 for every kind
+of file, and `--ple`. The branch was merged with it (`main` at 2c2e6f5), so one program has both: with `--table disk` the processor looks the
+rows up, waits for them and hands them to the GPU; with `--ngrams ssd` the GPU asks for them, as described above. The same PC, the same drive,
+default settings, the two ways in turns and each of them twice (the table in RAM once):
+
+| | Table in RAM | `--table disk` | `--ngrams ssd` |
+| --- | ---: | ---: | ---: |
+| GSQ-RCO file, first prompt of 4,096 tokens | 0.67 s | 0.94 s | 0.72 s |
+| GSQ-RCO file, the next two | 0.67 s | 0.74 to 0.76 s | 0.72 s |
+| GSQ-RCO file, first prompt of 40,000 tokens | 6.52 s | 7.35 to 7.41 s | 6.68 to 6.70 s |
+| GSQ-RCO file, the second | 6.54 s | 6.78 to 6.83 s | 6.63 to 6.65 s |
+| Dark-Frost file, first prompt of 4,096 tokens | | 1.06 s | 0.72 s |
+| Dark-Frost file, the next two | | 0.76 to 0.78 s | 0.72 s |
+| Dark-Frost file, first prompt of 40,000 tokens | | 7.44 to 7.45 s | 6.69 s |
+| Dark-Frost file, the second | | 7.00 to 7.01 s | 6.63 to 6.64 s |
+| Writing without guesses, both files | 136 to 137 tok/s | 131 to 133 tok/s | 134 to 136 tok/s, once 132 |
+
+Raw: `bench` and `same --at 5000 --text` (the text of `same` from before the merge) for
+[GSQ-RCO in RAM](raw/both-readers/bench-gsq-table-ram.txt), [with `--table disk`](raw/both-readers/bench-gsq-table-disk.txt),
+[with `--ngrams ssd`](raw/both-readers/bench-gsq-ngrams-ssd.txt), [Dark-Frost with `--table disk`](raw/both-readers/bench-dark-table-disk.txt),
+[with `--ngrams ssd`](raw/both-readers/bench-dark-ngrams-ssd.txt), and the `same-*.txt` beside them. Writing with guesses depends on how many of
+them are right: 187 to 291 tokens per second either way.
+
+- The logits of the last 100 of the same 6,000 tokens are the same bytes with the table in RAM, with `--table disk` and with `--ngrams ssd`,
+  and the same as before the merge: [raw](raw/both-readers/logits-md5.txt). `same` wrote the texts it wrote before the merge.
+- `cargo test --release`: 82 pass, 5 are skipped. `iq-test`, `ngram-test`, `kv-test`, `table-test` (GSQ-RCO file) and `share-test` (GSQ-RCO
+  file, `--card 12`: the kernels that read experts from RAM, now also for i-quants) pass: [raw](raw/both-readers/kernel-tests.txt),
+  [unit tests](raw/both-readers/unit-tests.txt).
+- `check` with the Dark-Frost file and `--ngrams ssd`: 2, 3 and 4 tokens per pass identical to the last bit, mean KL at most 0.003, the same most
+  likely token 12 of 12 times at all seven positions: [raw](raw/both-readers/check-dark-ssd.txt). `tools/server_test.py` with it: 40 of 40:
+  [raw](raw/both-readers/server-test-dark.txt).
+- Not done again after this merge: the comparison of all kernels' disassembly, `--features as-rdna4`, the readers against gguf-py, the Windows
+  type check. The code for RDNA 2 cards that `main` now has was compiled with the kernels for i-quants and never run.

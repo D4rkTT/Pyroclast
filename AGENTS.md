@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Pyroclast: a from-scratch inference engine in Rust (no crates) with HIP C++ kernels, written for three
-models, NemoChonk Nano 95B A7B (MXFP4_MOE), Qwen4 35B-A3B (UD-Q8_K_XL and UD-Q4_K_XL) and Muse Glimmer 1.5 30B (Q4_K_M), on one Radeon with RDNA 3 or RDNA 4. Developed and tested on one PC with Windows;
-the Linux version (docs/LINUX-PORT.md) was tested by its author only, on one PC. Every other number comes from this PC:
+models, NemoChonk Nano 95B A7B (MXFP4_MOE), Qwen4 35B-A3B (UD-Q8_K_XL and UD-Q4_K_XL) and Muse Glimmer 1.5 30B (Q4_K_M), on one Radeon with RDNA 2, 3 or 4. Developed and tested on one PC with Windows;
+the Linux version (docs/LINUX-PORT.md) and RDNA 2 (docs/bench-results/2026-12-22-rx-6800-xt) were tested by others. Every other number comes from this PC:
 Radeon RX 7900 XTX, Ryzen 9 9950X3D, 96 GB RAM.
 See [README.md](README.md) and [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
@@ -23,18 +23,24 @@ Layout:
   projections in Q4_K, Q5_K, Q6_K or IQ4_XS, the words bf16, the draft head inside). Every expert takes the same 3.625 bits per weight, whatever its
   type was, and nothing is rounded but the draft head's experts. `src/qwen4/grids.rs` their codebooks (ggml's, MIT), which `build.rs` also writes
   into `grids.h` for the kernels
-- `src/qwen4/grams.rs` the n-gram table left on the drive (`--ngrams ssd`; always if it is bf16, 38 GiB, which no kernel reads from RAM): the 16 rows
+- `src/qwen4/grams.rs` the n-gram table left on the drive (`--ngrams ssd`, the branch's own way beside `--table disk`): the 16 rows
   of every token are read past the file cache when it is their turn. Decode: the GPU asks for them at the start of a pass (`d_ple_ask`), the thread
   `serve` reads them while block 0 runs, `d_ple_got` waits for their values. Prompts: the processor picks the rows itself (`rows`) and reads those
   of the next chunk while the GPU works on this one (`rows_ahead`, `Drive::chunk`)
+- `src/rows.rs` rows of a table that stays on the SSD: Qwen4's n-gram table when RAM is short (`table_on_disk` in `main.rs`, `Near` in `src/qwen4/graph.rs`,
+  kernels `d_ple_here` and `p_ple_here`). The CPU finds the rows (`rows_of` must do what `ple_row` does: `table-test` compares them)
+- Experts outside VRAM, where few fit (`Options::belt`, chosen in `Engine::new`): `swap_in` keeps several batches of swaps on their way, and `d_route_share` gives the
+  GPU some of a token's missing experts, which `d_ffn1_both` and `d_ffn2_both` read from page-locked RAM. The choice may depend on that token only, never on the others in the
+  pass: GPU and CPU round differently, and `check` must stay identical to the last bit. `share-test` checks the kernels alone
 - `src/run.rs` what commands and the server need from either engine; `src/cpu.rs` the thread pool; `src/mem.rs` VRAM and page-locked RAM
 - `src/server.rs` OpenAI-compatible HTTP server (`/v1/chat/completions`, `/health`, `/stats`, `/props`);
   `src/prompt.rs` chat layout and tool calls; `src/tok.rs` tokenizer; `src/json.rs` JSON
 - `src/grammar.rs` answers that must be JSON (schema to byte rules); `src/picture.rs` pictures: opening, cutting up, the picture reader
 - `kernels/nemochonk.cpp`, `kernels/qwen4.cpp` (sharing `gemv.h`, `gemm.h`, `tiles.h`, `sample.h`; compiled four times: 8-bit files, `-DK4`
   4-bit files, `-DNV4` NVFP4 files, `-DIQ` files with i-quants), `kernels/probe.cpp` HIP kernels, compiled by `build.rs` with the ROCm 10.2 in `..\rocm-10.2`
-  (override with `PYROCLAST_ROCM`) once per chip: RDNA 3 (gfx1100 to 1103), 3.5 (gfx1150 to 1153), 4 (gfx1200, 1201).
-  `src/hip.rs` picks the card and its code. What differs on RDNA 4 is behind `RDNA4` in `kernels/prelude.h`
+  (override with `PYROCLAST_ROCM`) once per chip: RDNA 2 (gfx1030 to 1032), 3 (gfx1100 to 1103), 3.5 (gfx1150 to 1153), 4 (gfx1200, 1201).
+  `src/hip.rs` picks the card and its code. What differs on RDNA 4 is behind `RDNA4` in `kernels/prelude.h`,
+  what replaces the matrix units on RDNA 2 behind `RDNA2` (`mmuls`)
 - `tools/server_test.py` checks a running server from outside; `tools/bench.py` the standard benchmark
 
 Rules of the road:
@@ -48,6 +54,9 @@ Rules of the road:
 - `--kv int8|nvfp4|q4_0` is the one place where precision is given up, for 1.7 times the context (8 bits) or 2.6 times (4 bits): only when
   asked for, never the default, and said at the start. The kernels must write exactly what `kvq.rs` writes (`kv-test`) and read it as it is
   (`attn-test --kv`, also with `PYROCLAST_ATTN_OUTLIERS=1`).
+- `COST` in the `experts.rs` files (how long the processor takes for an expert of a prompt) holds for the Ryzen 9 9950X3D. `time_cpu` in `engine.rs` times
+  the processor at the start and scales it, by `TIMED`, what the same function finds on that PC. After a change to the CPU kernels measure `TIMED` again:
+  `PYROCLAST_PACE=1` prints it.
 - New kinds of files or of KV must leave the code of the others alone: compare the disassembly of all their kernels before and after
   (the f16 `a_val` and `p_attn_exact` are kept apart from their 4-bit twins for this reason, and int8 has kernels of its own:
   `p_int8`, `p_int8_sum` beside `p_flash`, `p_flash_sum`).
@@ -66,9 +75,10 @@ Rules of the road:
   the speed (hence a row a second at all other times), one read of two pages slows all others down (hence two reads), rows asked for in sorted
   order come at little more than half the speed (hence strides). `grams::tests::real_table` says what a drive does; run it before and after changing
   any of this. The sources of the other measurements lie with the results (`raw/drive-*.rs`).
-- Only the RX 7900 XTX is tested. Never claim that another card works, or how fast it is, without a run on that card.
-- RDNA 4 changes must not touch RDNA 3: compare the disassembly of the gfx1100 code object before and after.
+- Only the RX 7900 XTX is tested here, and an RX 6800 XT by its owner. Never claim that another card works, or how fast it is, without a run on that card.
+- RDNA 2 and RDNA 4 changes must not touch RDNA 3: compare the disassembly of the gfx1100 code object before and after.
   Test RDNA 4 code with `--features as-rdna4`: logits must be bit-identical to the normal build's.
+  Test RDNA 2 code with `--features as-rdna2`: `check`, `same` and the server test must pass (its sums round differently).
 - Windows limits page-locked RAM per program (76 GiB with 96 GB of RAM, about 46.5 with 64). Anything big that is only copied
   must also work unlocked (`Ferry`). To test: `docs/bench-results/2026-12-20-page-lock-limit/less-page-locking.patch`.
 - On Linux an event must not be recorded again while it is pending: `record` waits for it there. Where the record only hands work over, use
@@ -77,6 +87,10 @@ Rules of the road:
   slots `Cache::lone` have no copy there: only `swap_in` may change who lives in them (`Swap::Saving` copies the victim to RAM first), prompts never
   touch them. `PYROCLAST_SUMS=1` makes `bench`, `same` and `check` compare every expert's bytes with the file at the end; `PYROCLAST_LOCK=GIB`
   imitates a lower page-lock limit. The draft head's experts can fill every slot that may give way, so `idlest` takes them last.
+- With the table on the SSD the CPU waits for the rows before it launches the kernel that needs them. Never let a kernel wait for a drive: Windows kills one that
+  takes too long, and the driver with it. That is also why single tokens are not queued ahead there (`step_by_step`).
+- Never open a model file without `open_raw`: as long as Windows has pages of it in its cache, unbuffered reads of it are done one after another (10,000 instead
+  of 700,000 per second).
 - `same` prints a fingerprint of every text. To compare two builds give both `--text FILE`: the built-in sample is made of source files, so every
   change of the code changes the prompt. Speeds of `bench` depend on the text too; compare ms per pass, not tok/s.
 - `draw` samples all tokens of a pass in one row of launches; `check` ends with `verify_sampler` (8 rows at once against one at a time).

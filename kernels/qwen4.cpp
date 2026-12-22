@@ -1,4 +1,4 @@
-// Pyroclast GPU kernels for Qwen4 35B-A3B on RDNA 3 and RDNA 4 (wave32).
+// Pyroclast GPU kernels for Qwen4 35B-A3B on RDNA 2, 3 and 4 (wave32).
 //
 // Decode kernels (d_*) run 1 to 4 tokens, FP32 throughout, and are queued whole tokens ahead of the GPU.
 // Prompt kernels (p_*) run many tokens with f16 activations on the matrix units, FP32 sums.
@@ -739,9 +739,19 @@ DEV u64 ple_pick(const u32* past, int p, int g) {
     if (g >= 8) m ^= (u64)t2 * 8052911324071ull;
     return m % size[g] + from[g];
 }
-template <class F> DEV void ple_row(const PleRowArgs& a) {
+// HERE: the CPU has looked the rows up already, and `table` has just them: 16 for each token, one after another (src/rows.rs).
+template <class F, bool HERE = false> DEV void ple_row(const PleRowArgs& a) {
+    static const __attribute__((device)) u32 size[16] = {10000019, 10000079, 10000103, 10000121, 10000139, 10000141, 10000169, 10000189, 10000223, 10000229, 10000247, 10000253, 10000261, 10000271, 10000303, 10000339};
+    static const __attribute__((device)) u32 from[16] = {0, 10000019, 20000098, 30000201, 40000322, 50000461, 60000602, 70000771, 80000960, 90001183, 100001412, 110001659, 120001912, 130002173, 140002444, 150002747};
     const int g = gid(), t = gidy(), lane = tid(), p = a.pos + t;
-    const u64 row = ple_pick(a.past, p, g);
+    u64 row;
+    if constexpr (HERE) row = (u64)t * 16 + g;
+    else {
+        const u32 t0 = a.past[p], t1 = p >= 1 ? a.past[p - 1] : EOT, t2 = t1 != EOT && p >= 2 ? a.past[p - 2] : EOT;
+        u64 m = (u64)t0 * 23703573157769ull ^ (u64)t1 * 20109073645365ull;
+        if (g >= 8) m ^= (u64)t2 * 8052911324071ull;
+        row = m % size[g] + from[g];
+    }
 #ifdef NV4
     F* y = (F*)a.y + (i64)t * H + g * 128 + lane * 4;
     const u32 q = *(const u32*)(a.table + row * 128 + lane * 4);
@@ -767,6 +777,8 @@ template <class F> DEV void ple_row(const PleRowArgs& a) {
 }
 KERNEL WG(32) void d_ple_rows(PleRowArgs a) { ple_row<f32>(a); }
 KERNEL WG(32) void p_ple_rows(PleRowArgs a) { ple_row<f16>(a); }
+KERNEL WG(32) void d_ple_here(PleRowArgs a) { ple_row<f32, true>(a); }
+KERNEL WG(32) void p_ple_here(PleRowArgs a) { ple_row<f16, true>(a); }
 
 // With the table on the drive (grams.rs) the processor reads the rows. In decode the GPU has the tokens first: at the start of a pass
 // it says which rows it wants, one group for up to 4 tokens, and after block 0 it waits for their values. `host`: memory both see,
@@ -1318,8 +1330,62 @@ KERNEL WG(32) void d_route(RouteArgs a) {
     barrier();
     if (lane == 0) host_store(&mail->seq, a.seq);
 }
+// The same where the GPU takes some of a token's experts outside VRAM itself and reads them from page-locked RAM while the CPU works on the
+// others. The table has -2 - place for an expert at that place there, -1 for one the GPU cannot read. It takes the likeliest first,
+// as long as it is done with one more before the CPU would be done without it. Every token for itself: GPU and CPU round differently,
+// and a token's result must not depend on which others are in the pass.
+#define FROM_RAM (1 << 30)
+struct RouteShareArgs : RouteArgs { f32 cpu, gpu, begin; };
+KERNEL WG(32) void d_route_share(RouteShareArgs a) {
+    const int lane = tid(), t = gid();
+    const f32* x = a.x + t * H;
+    Mail* mail = (Mail*)(a.mail + t * 16384);
+    Route* route = a.route + t;
+    u32 ids[KX]; f32 wts[KX];
+    topk8(a.logits + t * EXPERTS, ids, wts);
+    u32 cold = 0;
+    i32 slots[KX];
+#pragma unroll
+    for (int k = 0; k < KX; ++k) { slots[k] = a.table[ids[k]]; cold += slots[k] < 0; }
+    u32 can = 0, take = 0;
+#pragma unroll
+    for (int k = 0; k < KX; ++k) can += slots[k] < -1;
+#pragma unroll
+    for (int k = 0; k < KX; ++k) if (take < can && a.begin + a.gpu * (f32)(take + 1) <= a.cpu * (f32)(cold - take)) ++take;
+    cold -= take;
+#pragma unroll
+    for (int k = 0; k < KX; ++k) if (take && slots[k] < -1) { slots[k] = FROM_RAM | (-2 - slots[k]); --take; }
+    if (cold)
+#pragma unroll 1
+        for (int b = 0; b < 4; ++b) {
+            f32x4 v[4];
+#pragma unroll
+            for (int i = 0; i < 4; ++i) v[i] = ((const f32x4*)(x + b * 512 + lane * 16))[i];
+#pragma unroll
+            for (int i = 0; i < 4; ++i)
+#pragma unroll
+                for (int j = 0; j < 4; ++j) mail->x[b * 512 + lane * 16 + i * 4 + j] = v[i][j];
+        }
+    if (lane < KX) {
+        u32 id = 0; f32 wt = 0; i32 sl = 0;
+#pragma unroll
+        for (int k = 0; k < KX; ++k) if (k == lane) { id = ids[k]; wt = wts[k]; sl = slots[k]; }
+        route->ids[lane] = mail->ids[lane] = id;
+        route->wts[lane] = mail->wts[lane] = wt;
+        route->slots[lane] = mail->slots[lane] = sl;
+    }
+    if (lane == 0) { route->n_cold = cold; mail->n_cold = cold; mail->batch = a.batch; }
+    __builtin_amdgcn_fence(__ATOMIC_SEQ_CST, "");
+    barrier();
+    if (lane == 0) host_store(&mail->seq, a.seq);
+}
 // The resident experts' first halves: expert e = token * 8 + rank, input x[token], output ey[e].
 struct FfnArgs { const u8* arena; const Route* route; const f32* x; f32* ey; const u8* sh; const f32* sy; const f32* sg; f32* us; f32* part; f32 scale; i32 kind; };
+// The same with the RAM that has the experts the GPU takes over from the CPU.
+struct FfnBothArgs : FfnArgs { const u8* ram; };
+// Where an expert's weights are: in its slot in VRAM, or at its place in RAM.
+DEV const u8* weights(const FfnBothArgs& a, i32 slot) { return slot & FROM_RAM ? a.ram + (u64)(slot & ~FROM_RAM) * SLOT_BYTES : a.arena + (u64)slot * SLOT_BYTES; }
+#define WEIGHTS(p, more) const u8* p; if constexpr (sizeof(a) == sizeof(FfnArgs)) p = a.arena + (u64)slot * SLOT_BYTES more; else p = weights(a, slot) more
 KERNEL WG(256) void d_ffn1(FfnArgs a) {
     const int g = gid(), l = tid(), e = g >> 4, q = g & 15, t = e / KX;
     const i32 slot = a.route[t].slots[e % KX];
@@ -1346,8 +1412,34 @@ KERNEL WG(256) void d_ffn1(FfnArgs a) {
 #endif
 #endif
 }
+KERNEL WG(256) void d_ffn1_both(FfnBothArgs a) {
+    const int g = gid(), l = tid(), e = g >> 4, q = g & 15, t = e / KX;
+    const i32 slot = a.route[t].slots[e % KX];
+    if (slot < 0) return;
+    const u8* p = weights(a, slot);
+#ifdef IQ
+    const auto out = [&](auto sum) { if (l < 32) a.ey[e * XM + q * 32 + l] = silu(sum(l)) * sum(32 + l); };
+    switch (a.kind % 3) {
+        case 0: tileq<0, H, 8, X1>(p, a.x + t * H, q * 64, out); break;
+        case 1: tileq<1, H, 8, X1>(p, a.x + t * H, q * 64, out); break;
+        default: tileq<2, H, 8, X1>(p, a.x + t * H, q * 64, out);
+    }
+#elif defined(NV4)
+    const f32* f = (const f32*)(p + NV_FACTORS);
+    const f32 fg = f[0], fu = f[1];
+    tilen<H, 8, X1>(p, a.x + t * H, q * 64, [&](auto sum) { if (l < 32) a.ey[e * XM + q * 32 + l] = silu(sum(l) * fg) * (sum(32 + l) * fu); });
+#else
+    const auto out = [&](auto sum) { if (l < 32) a.ey[e * XM + q * 32 + l] = silu(sum(l)) * sum(32 + l); };
+#ifdef K4
+    if (a.kind & 1) tilek<5, H, 8, X1>(p + UP_AT(a.kind), a.x + t * H, q * 64, out);
+    else tilek<4, H, 8, X1>(p + UP_AT(a.kind), a.x + t * H, q * 64, out);
+#else
+    tilev<H, 8>(p, p + X1, a.x + t * H, q * 64, out);
+#endif
+#endif
+}
 // The second halves, the shared expert's included.
-template <int T> DEV void ffn2(const FfnArgs& a) {
+template <int T, class Args> DEV void ffn2(const Args& a) {
     const int g = gid(), l = tid();
     if (g < 32) {
         mulv<SHARED, T, 4, 4, 8>(a.sy, XM, [&](int q) { return shared_row(a.sh, H, XM, g * 64 + q); }, [&](auto sum) {
@@ -1360,7 +1452,7 @@ template <int T> DEV void ffn2(const FfnArgs& a) {
     const i32 slot = a.route[e / KX].slots[e % KX];
     if (slot < 0) return;
 #ifdef IQ
-    const u8* p = a.arena + (u64)slot * SLOT_BYTES + IQ_DOWN;
+    WEIGHTS(p, + IQ_DOWN);
     const auto out = [&](auto sum) { if (l < 64) a.part[(i64)e * H + q * 64 + l] = sum(l); };
     switch (a.kind / 3) {
         case 0: tileq<0, XM, 4, X2>(p, a.ey + e * XM, q * 64, out); break;
@@ -1368,24 +1460,25 @@ template <int T> DEV void ffn2(const FfnArgs& a) {
         default: tileq<2, XM, 4, X2>(p, a.ey + e * XM, q * 64, out);
     }
 #elif defined(NV4)
-    const u8* nv = a.arena + (u64)slot * SLOT_BYTES;
+    WEIGHTS(nv, );
     const f32 fd = ((const f32*)(nv + NV_FACTORS))[2];
     tilen<XM, 4, X2>(nv + NV_DOWN, a.ey + e * XM, q * 64, [&](auto sum) { if (l < 64) a.part[(i64)e * H + q * 64 + l] = sum(l) * fd; });
 #else
     const auto out = [&](auto sum) { if (l < 64) a.part[(i64)e * H + q * 64 + l] = sum(l); };
 #ifdef K4
-    const u8* p = a.arena + (u64)slot * SLOT_BYTES;
+    WEIGHTS(p, );
     if (a.kind & 2) tilek<6, XM, 4, X2>(p, a.ey + e * XM, q * 64, out);
     else tilek<5, XM, 4, X2>(p, a.ey + e * XM, q * 64, out);
 #else
-    const u8* p = a.arena + (u64)slot * SLOT_BYTES + X1 + X1S;
+    WEIGHTS(p, + X1 + X1S);
     tilev<XM, 4>(p, p + X2, a.ey + e * XM, q * 64, out);
 #endif
 #endif
 }
 #define FFN(T)                                                     \
     KERNEL WG(64) void d_ffn_a_t##T(FfnAArgs a) { ffn_a<T>(a); }   \
-    KERNEL WG(128) void d_ffn2_t##T(FfnArgs a) { ffn2<T>(a); }
+    KERNEL WG(128) void d_ffn2_t##T(FfnArgs a) { ffn2<T>(a); } \
+    KERNEL WG(128) void d_ffn2_both_t##T(FfnBothArgs a) { ffn2<T>(a); }
 PER_T(FFN)
 
 // ================================================================ prompts: matrix times matrix
@@ -2964,3 +3057,39 @@ KERNEL WG(256) void v_put(VPutArgs a) {
         for (int s = 0; s < STREAMS; ++s) a.st[(i64)t * WIDE + s * H + i * 256 + l] = v;
     }
 }
+
+// ================================================================ n-gram tables from a separate file (--ple): Q8_0 and BF16
+// The rows of ple_row in the formats that are not the build's own. HERE as there.
+template <bool HERE> DEV u64 ple_which(const PleRowArgs& a) {
+    static const __attribute__((device)) u32 size[16] = {10000019, 10000079, 10000103, 10000121, 10000139, 10000141, 10000169, 10000189, 10000223, 10000229, 10000247, 10000253, 10000261, 10000271, 10000303, 10000339};
+    static const __attribute__((device)) u32 from[16] = {0, 10000019, 20000098, 30000201, 40000322, 50000461, 60000602, 70000771, 80000960, 90001183, 100001412, 110001659, 120001912, 130002173, 140002444, 150002747};
+    const int g = gid(), t = gidy(), p = a.pos + t;
+    if constexpr (HERE) return (u64)t * 16 + g;
+    const u32 t0 = a.past[p], t1 = p >= 1 ? a.past[p - 1] : EOT, t2 = t1 != EOT && p >= 2 ? a.past[p - 2] : EOT;
+    u64 m = (u64)t0 * 23703573157769ull ^ (u64)t1 * 20109073645365ull;
+    if (g >= 8) m ^= (u64)t2 * 8052911324071ull;
+    return m % size[g] + from[g];
+}
+template <class F, bool HERE = false> DEV void ple_row_q8(const PleRowArgs& a) {
+    const int lane = tid();
+    const u8* blk = a.table + (ple_which<HERE>(a) * 4 + (lane >> 3)) * 34;
+    const f32 sc = (f32)*(const f16*)blk;
+    F* y = (F*)a.y + (i64)gidy() * H + gid() * 128 + lane * 4;
+#pragma unroll
+    for (int i = 0; i < 4; ++i) y[i] = (F)((f32)(i32)(i8)blk[2 + (lane & 7) * 4 + i] * sc);
+}
+template <class F, bool HERE = false> DEV void ple_row_bf16(const PleRowArgs& a) {
+    const int lane = tid();
+    const u16* src = (const u16*)(a.table + ple_which<HERE>(a) * 256);
+    F* y = (F*)a.y + (i64)gidy() * H + gid() * 128 + lane * 4;
+#pragma unroll
+    for (int i = 0; i < 4; ++i) y[i] = (F)as_f32((u32)src[lane * 4 + i] << 16);
+}
+KERNEL WG(32) void d_ple_rows_q8(PleRowArgs a) { ple_row_q8<f32>(a); }
+KERNEL WG(32) void p_ple_rows_q8(PleRowArgs a) { ple_row_q8<f16>(a); }
+KERNEL WG(32) void d_ple_here_q8(PleRowArgs a) { ple_row_q8<f32, true>(a); }
+KERNEL WG(32) void p_ple_here_q8(PleRowArgs a) { ple_row_q8<f16, true>(a); }
+KERNEL WG(32) void d_ple_rows_bf16(PleRowArgs a) { ple_row_bf16<f32>(a); }
+KERNEL WG(32) void p_ple_rows_bf16(PleRowArgs a) { ple_row_bf16<f16>(a); }
+KERNEL WG(32) void d_ple_here_bf16(PleRowArgs a) { ple_row_bf16<f32, true>(a); }
+KERNEL WG(32) void p_ple_here_bf16(PleRowArgs a) { ple_row_bf16<f16, true>(a); }

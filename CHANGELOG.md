@@ -4,12 +4,30 @@ Speeds are from an RX 7900 XTX with a Ryzen 9 9950X3D. All numbers: [from versio
 
 ## Unreleased
 
+- Qwen4: `--ple FILE` takes the word table for the layers from a file of its own, for model files that come without one, or in place of the model's.
+  Besides the model's own format it can be Q8_0 or BF16, and it can stay on the SSD like any other. [More](docs/MODELS.md#a-word-table-from-another-file). By noctrex (#28).
+- Linux with several graphics cards: the memory that other programs use is that of the card Pyroclast runs on, not of the busiest one. By iojeda (#30).
+- If a wrong calculation leaves no usable score for any token, the server says so in its log instead of stopping. By iojeda (#31).
+- A [live display](docs/USAGE.md#live-display) for Windows: a window with the speed, what limits it right now, the PC's load and temperatures, and what fills the graphics memory.
+- RX 6000 cards (RDNA 2) are supported experimentally, with ordinary instructions in place of the matrix units they lack. The code for RDNA 3 and 4 is the same as before.
+- Qwen4 writes 18 to 30% faster in fresh chats on cards with 12 to 20 GB when RAM is short: experts move to the card in several batches at once, and the card calculates some of those
+  that are only in RAM itself, instead of waiting for the processor. Nothing changes where most experts fit on the card. `--belt` decides otherwise, `share-test` checks it.
+  Tried by limiting a bigger PC: [measurements](docs/bench-results/2026-12-22-table-on-ssd/README.md).
+- Qwen4 for PCs with 32 GB of RAM: if RAM is short, its word table for the layers (10.7 GiB in the 4-bit file, 20.3 in the 8-bit one) stays on the SSD, and only the
+  rows a token needs are read. With 25 GiB of RAM free, the 4-bit file
+  now starts with a card of 12, 16 or 20 GB, where it did not before. The text is the same, and nothing changes with enough RAM. `--table` decides otherwise, `table-test` checks it. Tried by
+  limiting a bigger PC: [measurements](docs/bench-results/2026-12-22-table-on-ssd/README.md). Asked for by tanzim-vibecoder (#29).
+- The header of a model file is read past the Windows file cache. As long as the cache had something of the file, Windows did all other reads of it one by one.
 - New model: Muse Glimmer 1.5 30B (Q4_K_M), with its DFlash2 draft model, tools, JSON, thinking and pictures. It needs a card with 24 GB. Start it with
   `--model muse`. [Benchmarks](docs/benchmarks/muse.md).
 - NemoChonk could read prompts wrongly when built with another compiler than ROCm 10.2's, such as LLVM 21: in the last, incomplete group of 16 earlier
   tokens. `tiles-test` finds it. Builds with ROCm 10.2 were not affected. By tuukka-miettinen (#15).
 - Linux: HIP events are no longer recorded again while they are pending (#19), and `PYROCLAST_HUGEPAGES=1` asks for large memory pages, which shortens the
   start (#18). Runs with NemoChonk and Qwen4 on a Ryzen 7 5700X (#16). By tuukka-miettinen.
+- Pyroclast times the processor at the start and gives a slower one less to do while a prompt is read. On an RX 7900 XTX that runs the RDNA 2 code with 16 GB,
+  limited to 8 cores with AVX2, NemoChonk reads 2,000 to 4,000 tokens in about a fifth less time, with 4 cores in half the time. Nothing changes with a Ryzen 9
+  9950X3D, or if `--prefill-cpu-cost` is set. [Measurements](docs/bench-results/2026-12-22-processor-timing/README.md).
+- First report from a real RX 6000 card: an RX 6800 XT runs NemoChonk and 4-bit Qwen4. By maxrightgame (#26).
 - `--prefill-cpu-cost` and `--prefill-cpu-cost-1k` shift work from the processor to the graphics card while prompts are read, for PCs with a slower processor.
   By tuukka-miettinen (#20).
 - `--bind` opens the server to the network, if you want that. `/status` and `/metrics` for dashboards. By kpolo528491 (#21).
@@ -40,13 +58,14 @@ Speeds are from an RX 7900 XTX with a Ryzen 9 9950X3D. All numbers: [from versio
   experts of the draft head inside the file, whose guesses are all checked. All experts fit into 24 GB of graphics memory. Tried with two such
   files on one Linux PC with an RX 7900 XTX, not on Windows: [numbers](docs/bench-results/2026-12-22-iquants-ngrams-on-drive/README.md).
   `iq-test` checks their kernels.
-- Qwen4: `--ngrams ssd` leaves the word table for the layers (11 to 20 GiB) in its file instead of loading it into RAM, and reads the 16 rows
-  every token needs from the drive when it is their turn. A table in 16 bits (38 GiB) is always read like this. The answers are the same to the
-  last bit. With the table on an NVMe drive, writing was less than 1% slower than with it in RAM, reading a prompt of 40,000 tokens 1 to 2%
-  slower and one of 4,096 tokens 6 to 8%: a prompt's first piece waits for its rows. While it has nothing to do, the engine reads one row
-  a second, because a drive that has slept reads its next rows at less than half the speed. With 32 GB of RAM every expert of the files above and of
-  those with NVFP4 experts then has its place in RAM. Tried on one Linux PC with one drive, not with the 8-bit and 4-bit files:
-  [numbers](docs/bench-results/2026-12-22-iquants-ngrams-on-drive/README.md). `ngram-test` checks the kernels.
+- Qwen4: `--ngrams ssd` is a second way to leave the word table for the layers in its file, beside `--table disk`: the GPU says which rows a pass
+  needs and takes their values when they are there, so single tokens are still queued ahead, and the rows are read in an order and at a pace that
+  suit the drive. The answers are the same to the last bit. On one Linux PC with an NVMe drive a first prompt of 4,096 tokens took 0.72 s (with
+  `--table disk` 0.94 to 1.06 s, with the table in RAM 0.67), later ones 0.72 s (0.74 to 0.78), one of 40,000 tokens 6.6 to 6.7 s (6.8 to 7.4, in
+  RAM 6.5), and writing without guesses ran at 134 to 136 tokens per second (131 to 133, in RAM 136). While it has nothing to do, the engine reads one row a second,
+  because a drive that has slept reads its next rows at less than half the speed. Not tried on Windows, where a kernel that waits for a drive
+  can be stopped, and not with the 8-bit and 4-bit files: [numbers](docs/bench-results/2026-12-22-iquants-ngrams-on-drive/README.md#both-ways-to-leave-the-table-on-the-drive).
+  `ngram-test` checks the kernels.
 
 ## 0.2.0 - 2026-12-21
 

@@ -1,4 +1,4 @@
-// Pyroclast GPU kernels for Muse Glimmer 1.5 30B on RDNA 3 and RDNA 4 (wave32): a dense model, all of it in VRAM.
+// Pyroclast GPU kernels for Muse Glimmer 1.5 30B on RDNA 2, 3 and 4 (wave32): a dense model, all of it in VRAM.
 //
 // d_*: a pass over 1 to 16 tokens. One matrix operand has 16 rows, so 16 tokens cost hardly more than one: the time goes into
 //      reading the weights. They are multiplied as the whole numbers of the file, their scales are applied to the FP32 sums.

@@ -1,6 +1,6 @@
-//! The n-gram table on the drive. Every token needs 16 of its 160 million rows. A table that does not fit into RAM beside the experts
-//! (38 GiB as bf16) stays in its file, and so does any other with `--ngrams ssd`: the rows are read when it is their turn, past the
-//! file cache, and the kernels get their values instead of the table.
+//! The n-gram table on the drive. Every token needs 16 of its 160 million rows. With `--ngrams ssd` the table stays in its file: the
+//! rows are read when it is their turn, past the file cache, and the kernels get their values instead of the table. `--table disk`
+//! (src/rows.rs) is the other way to leave it there: the processor looks the rows up and waits for them, and no kernel does.
 //!
 //! Decode: the GPU knows the tokens of a pass first, so it says which rows it wants (`d_ple_ask`, at the start of the pass), `serve`
 //! reads them while block 0 runs, and `d_ple_got` waits for their values. A drive that has had nothing to do for 10 ms takes four
@@ -72,7 +72,7 @@ impl Table {
     }
     /// The file, opened once more: every thread reads through one of its own, because Windows lets a file that was opened like
     /// this do one read at a time.
-    fn open(&self) -> Result<File, String> { gguf::unbuffered(&self.path).map_err(|e| format!("{}: {e}", self.path.display())) }
+    fn open(&self) -> Result<File, String> { gguf::open_raw(&self.path).map_err(|e| format!("{}: {e}", self.path.display())) }
     pub fn bytes(&self) -> usize { self.rows * self.per }
     /// Row `r`: a read of the page it lies in. One row in 16 of a bf16 table lies across two pages: then two reads, because with
     /// one read of both pages for these the drive answered a third fewer rows when many threads asked at once (300,000 a second
