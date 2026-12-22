@@ -233,3 +233,12 @@ them are right: 187 to 291 tokens per second either way.
   [raw](raw/both-readers/server-test-dark.txt).
 - Not done again after this merge: the comparison of all kernels' disassembly, `--features as-rdna4`, the readers against gguf-py, the Windows
   type check. The code for RDNA 2 cards that `main` now has was compiled with the kernels for i-quants and never run.
+
+## After the merge with version 0.2.2
+
+Version 0.2.2 changed how a folder given to `--model` is searched and no kernel. After merging it, these were run again on the same PC
+(`raw/after-0.2.2`): `cargo test --release` (83 pass, 5 left out), `iq-test`, `ngram-test` and `table-test` (pass), `logits` of the GSQ-RCO file
+with `--table ram`, `--table disk` and `--ngrams ssd` (the same bytes three times, and the same as before), `check` with the Dark-Frost file and
+`--ngrams ssd` (passes with the same numbers), `same --at 5000` with both files and `--ngrams ssd` (200 of 200 identical, the same texts as
+before, 134 to 136 tokens per second without guesses), `bench` with the Dark-Frost file (4,096 tokens in 0.72 to 0.73 s) and the server test
+(all 40 checks). Nothing else was run again.
